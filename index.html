@@ -290,3 +290,395 @@ showProducts();
 
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel Formula Calculator — Vyomika Enterprises</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1120;
+    }
+    header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select, input[type="text"], input[type="number"], input[type="file"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .summary {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 420px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #0b1120;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>Excel Formula Runner</strong></div>
+    <nav><a href="/index.html">Back to Home</a></nav>
+  </header>
+
+  <main>
+    <div class="panel">
+      <h2>1. Upload Excel / CSV File</h2>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+      <div class="actions">
+        <button type="button" class="secondary" id="loadSampleBtn">Load Sample Data</button>
+        <button type="button" class="secondary" id="exportBtn">Download Result (.xlsx)</button>
+      </div>
+      <p id="fileStatus" style="color: var(--muted); margin-bottom: 0;">No file loaded yet.</p>
+    </div>
+
+    <div class="panel">
+      <h2>2. Choose One of 20 Excel Formulas</h2>
+      <div class="grid">
+        <div>
+          <label for="formulaSelect">Formula</label>
+          <select id="formulaSelect">
+            <option value="SUM">1. SUM (Total of numeric column)</option>
+            <option value="AVERAGE">2. AVERAGE (Mean of numeric column)</option>
+            <option value="COUNT">3. COUNT (Count numeric values)</option>
+            <option value="COUNTA">4. COUNTA (Count non-empty cells)</option>
+            <option value="MIN">5. MIN (Smallest number)</option>
+            <option value="MAX">6. MAX (Largest number)</option>
+            <option value="ROUND">7. ROUND (Round to N decimals)</option>
+            <option value="ABS">8. ABS (Absolute value)</option>
+            <option value="SQRT">9. SQRT (Square root)</option>
+            <option value="POWER">10. POWER (Raise to power N)</option>
+            <option value="SUMIF">11. SUMIF (Sum where Col A matches Criteria)</option>
+            <option value="COUNTIF">12. COUNTIF (Count where Col A matches Criteria)</option>
+            <option value="AVERAGEIF">13. AVERAGEIF (Average where Col A matches Criteria)</option>
+            <option value="IF_GT">14. IF Greater Than (Col A &gt; Criteria ? Val1 : Val2)</option>
+            <option value="CONCAT">15. CONCAT (Join Col A + Criteria + Col B)</option>
+            <option value="TRIM">16. TRIM (Trim extra spaces)</option>
+            <option value="UPPER">17. UPPER (Convert text to UPPERCASE)</option>
+            <option value="LOWER">18. LOWER (Convert text to lowercase)</option>
+            <option value="LEN">19. LEN (Character length of text)</option>
+            <option value="DAYS_DIFF">20. DATEDIF Days (Days between Col A &amp; Col B dates)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="colA">Primary Column (Col A)</label>
+          <select id="colA"></select>
+        </div>
+
+        <div>
+          <label for="colB">Second Column (Col B — for CONCAT / DATEDIF)</label>
+          <select id="colB"></select>
+        </div>
+
+        <div>
+          <label for="criteriaInput">Criteria / Parameter (Threshold, Match, Decimals, or Separator)</label>
+          <input type="text" id="criteriaInput" placeholder="e.g. North, 500, 2, or -" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="runBtn">Calculate Formula</button>
+      </div>
+      <div class="summary" id="summaryBox">Aggregate Result: —</div>
+    </div>
+
+    <div class="panel">
+      <h2>3. Data &amp; Calculated Output Preview</h2>
+      <div class="table-wrap">
+        <table id="previewTable"></table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let rows = [];
+    let headers = [];
+    let lastOutputRows = [];
+
+    const fileInput = document.getElementById("fileInput");
+    const colAEl = document.getElementById("colA");
+    const colBEl = document.getElementById("colB");
+    const formulaEl = document.getElementById("formulaSelect");
+    const criteriaEl = document.getElementById("criteriaInput");
+    const summaryBox = document.getElementById("summaryBox");
+    const fileStatus = document.getElementById("fileStatus");
+    const previewTable = document.getElementById("previewTable");
+
+    const toNum = (v) => {
+      const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+      return Number.isFinite(n) ? n : NaN;
+    };
+
+    function setDataset(data, label) {
+      rows = data;
+      headers = data.length ? Object.keys(data[0]) : [];
+      lastOutputRows = data.map((r) => ({ ...r }));
+
+      colAEl.innerHTML = headers.map((h) => `<option value="${h}">${h}</option>`).join("");
+      colBEl.innerHTML = `<option value="">(None)</option>` + headers.map((h) => `<option value="${h}">${h}</option>`).join("");
+
+      fileStatus.textContent = `${label} — ${rows.length} rows, ${headers.length} columns loaded.`;
+      renderTable(lastOutputRows);
+      summaryBox.textContent = "Aggregate Result: Ready to calculate.";
+    }
+
+    function renderTable(data) {
+      if (!data.length) {
+        previewTable.innerHTML = "<tr><td>No rows to display</td></tr>";
+        return;
+      }
+      const cols = Object.keys(data[0]);
+      const thead = `<thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>`;
+      const tbody = `<tbody>${data.slice(0, 100).map((row) =>
+        `<tr>${cols.map((c) => `<td>${row[c] ?? ""}</td>`).join("")}</tr>`
+      ).join("")}</tbody>`;
+      previewTable.innerHTML = thead + tbody;
+    }
+
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+      setDataset(json, `Loaded "${file.name}" (Sheet: ${wb.SheetNames[0]})`);
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      setDataset([
+        { Region: "North", Sales: 1200, Tax: 180, StartDate: "2026-01-01", EndDate: "2026-01-15" },
+        { Region: "South", Sales: 850,  Tax: 127.5, StartDate: "2026-02-01", EndDate: "2026-02-20" },
+        { Region: "North", Sales: 2400, Tax: 360, StartDate: "2026-03-01", EndDate: "2026-03-10" },
+        { Region: "West",  Sales: 450,  Tax: 67.5, StartDate: "2026-04-05", EndDate: "2026-04-25" },
+        { Region: "East",  Sales: -150, Tax: 0, StartDate: "2026-05-01", EndDate: "2026-05-11" }
+      ], "Loaded Sample Sales Data");
+    });
+
+    document.getElementById("runBtn").addEventListener("click", () => {
+      if (!rows.length) {
+        alert("Please upload a file or click Load Sample Data first.");
+        return;
+      }
+
+      const f = formulaEl.value;
+      const a = colAEl.value;
+      const b = colBEl.value;
+      const crit = criteriaEl.value.trim();
+      const outCol = `${f}_${a}`;
+
+      const numsA = rows.map((r) => toNum(r[a])).filter((n) => !Number.isNaN(n));
+      let aggregateText = "";
+
+      lastOutputRows = rows.map((r) => {
+        const copy = { ...r };
+        const valA = r[a];
+        const valB = b ? r[b] : "";
+        const numA = toNum(valA);
+
+        switch (f) {
+          case "SUM":
+            copy[outCol] = Number.isNaN(numA) ? "" : numA;
+            break;
+          case "AVERAGE":
+            copy[outCol] = numsA.length ? numsA.reduce((x, y) => x + y, 0) / numsA.length : "";
+            break;
+          case "COUNT":
+            copy[outCol] = Number.isNaN(numA) ? 0 : 1;
+            break;
+          case "COUNTA":
+            copy[outCol] = String(valA ?? "").trim() !== "" ? 1 : 0;
+            break;
+          case "MIN":
+            copy[outCol] = numsA.length ? Math.min(...numsA) : "";
+            break;
+          case "MAX":
+            copy[outCol] = numsA.length ? Math.max(...numsA) : "";
+            break;
+          case "ROUND": {
+            const dec = parseInt(crit || "0", 10);
+            copy[outCol] = Number.isNaN(numA) ? "" : Number(numA.toFixed(Math.max(0, dec)));
+            break;
+          }
+          case "ABS":
+            copy[outCol] = Number.isNaN(numA) ? "" : Math.abs(numA);
+            break;
+          case "SQRT":
+            copy[outCol] = Number.isNaN(numA) || numA < 0 ? "" : Math.sqrt(numA);
+            break;
+          case "POWER": {
+            const p = toNum(crit || "2");
+            copy[outCol] = Number.isNaN(numA) || Number.isNaN(p) ? "" : Math.pow(numA, p);
+            break;
+          }
+          case "SUMIF": {
+            const targetCol = b || a;
+            const match = String(valA) === crit;
+            const tVal = toNum(r[targetCol]);
+            copy[outCol] = match && !Number.isNaN(tVal) ? tVal : 0;
+            break;
+          }
+          case "COUNTIF":
+            copy[outCol] = String(valA) === crit ? 1 : 0;
+            break;
+          case "AVERAGEIF": {
+            const targetCol = b || a;
+            copy[outCol] = String(valA) === crit ? toNum(r[targetCol]) : "";
+            break;
+          }
+          case "IF_GT": {
+            const threshold = toNum(crit || "0");
+            copy[outCol] = !Number.isNaN(numA) && !Number.isNaN(threshold) && numA > threshold ? "TRUE" : "FALSE";
+            break;
+          }
+          case "CONCAT":
+            copy[outCol] = `${valA}${crit}${valB}`;
+            break;
+          case "TRIM":
+            copy[outCol] = String(valA ?? "").trim().replace(/\s+/g, " ");
+            break;
+          case "UPPER":
+            copy[outCol] = String(valA ?? "").toUpperCase();
+            break;
+          case "LOWER":
+            copy[outCol] = String(valA ?? "").toLowerCase();
+            break;
+          case "LEN":
+            copy[outCol] = String(valA ?? "").length;
+            break;
+          case "DAYS_DIFF": {
+            const d1 = new Date(valA);
+            const d2 = new Date(valB);
+            copy[outCol] = !isNaN(d1) && !isNaN(d2) ? Math.round((d2 - d1) / 86400000) : "";
+            break;
+          }
+        }
+        return copy;
+      });
+
+      const sumColVals = lastOutputRows.map((r) => toNum(r[outCol])).filter((n) => !Number.isNaN(n));
+      if (f === "SUM" || f === "SUMIF" || f === "COUNT" || f === "COUNTA" || f === "COUNTIF") {
+        aggregateText = `${f} (${a}${crit ? `, "${crit}"` : ""}) = ${sumColVals.reduce((x, y) => x + y, 0)}`;
+      } else if (f === "AVERAGE" || f === "AVERAGEIF") {
+        const avg = sumColVals.length ? sumColVals.reduce((x, y) => x + y, 0) / sumColVals.length : 0;
+        aggregateText = `${f} (${a}${crit ? `, "${crit}"` : ""}) = ${avg}`;
+      } else if (f === "MIN" || f === "MAX") {
+        aggregateText = `${f} (${a}) = ${numsA.length ? (f === "MIN" ? Math.min(...numsA) : Math.max(...numsA)) : "N/A"}`;
+      } else {
+        aggregateText = `Applied ${f} across ${rows.length} rows into column "${outCol}".`;
+      }
+
+      summaryBox.textContent = `Aggregate Result: ${aggregateText}`;
+      renderTable(lastOutputRows);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      if (!lastOutputRows.length) {
+        alert("Nothing to export yet.");
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(lastOutputRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Calculated");
+      XLSX.writeFile(wb, "formula-output.xlsx");
+    });
+  </script>
+</body>
+</html>
