@@ -1,404 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vyomika Enterprises | Online Store</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome | आपका स्वागत है</title>
+    <!-- Google Fonts से आधुनिक फ़ॉन्ट -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* बेसिक रीसेट */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
 
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: Arial, sans-serif;
-}
+        body {
+            background-color: #0f172a; /* डार्क बैकग्राउंड थीम */
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
 
-body {
-  background: #f7f8fc;
-  color: #222;
-}
+        /* नेविगेशन बार (Navbar) */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
 
-/* Starting 2-Button Popup Modal */
-.entry-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 16, 28, 0.82);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 9999;
-}
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #38bdf8;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
 
-.entry-overlay.hidden {
-  display: none;
-}
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 30px;
+        }
 
-.entry-modal {
-  background: #ffffff;
-  color: #111827;
-  max-width: 460px;
-  width: 100%;
-  border-radius: 14px;
-  padding: 28px 24px;
-  text-align: center;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-}
+        .nav-links a {
+            text-decoration: none;
+            color: #cbd5e1;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
 
-.entry-modal h2 {
-  font-size: 24px;
-  margin-bottom: 8px;
-  color: #101827;
-}
+        .nav-links a:hover {
+            color: #38bdf8;
+        }
 
-.entry-modal p {
-  font-size: 14px;
-  color: #4b5563;
-  margin-bottom: 22px;
-}
+        /* मुख्य वेलकम सेक्शन (Hero Section) */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 100px 8% 50px;
+            gap: 40px;
+        }
 
-.entry-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
+        .hero-content {
+            max-width: 600px;
+        }
 
-.choice-btn {
-  padding: 16px 14px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
 
-.choice-btn:hover {
-  transform: translateY(-2px);
-}
+        .hero-content h1 {
+            font-size: 48px;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
 
-.choice-ecom {
-  background: #f5b942;
-  color: #111827;
-}
+        .hero-content h1 span {
+            color: #38bdf8;
+        }
 
-.choice-excel {
-  background: #101827;
-  color: #ffffff;
-}
+        .hero-content p {
+            font-size: 16px;
+            color: #94a3b8;
+            line-height: 1.6;
+            margin-bottom: 35px;
+        }
 
-header {
-  background: #101827;
-  color: white;
-  padding: 20px 7%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-}
+        /* बटन्स */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+        }
 
-.logo {
-  font-size: 23px;
-  font-weight: bold;
-  color: #f5b942;
-}
+        .btn {
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
 
-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-}
+        .btn-primary {
+            background-color: #38bdf8;
+            color: #0f172a;
+            border: 2px solid #38bdf8;
+        }
 
-nav a {
-  color: white;
-  text-decoration: none;
-}
+        .btn-primary:hover {
+            background-color: transparent;
+            color: #38bdf8;
+        }
 
-.nav-excel-link {
-  background: #f5b942;
-  color: #111 !important;
-  padding: 7px 12px;
-  border-radius: 6px;
-  font-weight: bold;
-  font-size: 14px;
-}
+        .btn-secondary {
+            background-color: transparent;
+            color: #f8fafc;
+            border: 2px solid #475569;
+        }
 
-.hero {
-  background: linear-gradient(120deg,#101827,#263b5c);
-  color: white;
-  padding: 85px 7%;
-  text-align: center;
-}
+        .btn-secondary:hover {
+            border-color: #f8fafc;
+        }
 
-.hero h1 {
-  font-size: 42px;
-  margin-bottom: 15px;
-}
+        /* दाईं तरफ़ की इमेज/ग्राफ़िक के लिए जगह */
+        .hero-image {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+        }
 
-.hero p {
-  color: #ddd;
-  margin-bottom: 25px;
-}
+        .hero-image img {
+            max-width: 100%;
+            width: 450px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(56, 189, 248, 0.2);
+            object-fit: cover;
+        }
 
-.btn {
-  background: #f5b942;
-  color: #111;
-  padding: 13px 25px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: bold;
-}
+        /* फ़ुटर */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
 
-.container {
-  padding: 45px 7%;
-}
-
-.section-title {
-  text-align: center;
-  margin-bottom: 25px;
-  font-size: 30px;
-}
-
-.search {
-  display: block;
-  width: 100%;
-  max-width: 450px;
-  padding: 13px;
-  margin: 0 auto 30px;
-  border: 1px solid #ddd;
-  border-radius: 7px;
-}
-
-.products {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
-  gap: 22px;
-}
-
-.card {
-  background: white;
-  padding: 15px;
-  border-radius: 12px;
-  box-shadow: 0 3px 15px #00000010;
-  text-align: center;
-}
-
-.product-image {
-  height: 160px;
-  background: #e9edf5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 65px;
-  border-radius: 8px;
-  margin-bottom: 15px;
-}
-
-.card h3 {
-  margin: 10px 0;
-}
-
-.price {
-  color: #16834a;
-  font-weight: bold;
-  margin: 12px;
-  font-size: 19px;
-}
-
-.card button {
-  width: 100%;
-}
-
-.cart {
-  background: white;
-  padding: 25px;
-  border-radius: 12px;
-  margin-top: 35px;
-}
-
-.cart-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px solid #eee;
-  gap: 10px;
-}
-
-footer {
-  background: #101827;
-  color: white;
-  text-align: center;
-  padding: 30px;
-  margin-top: 40px;
-}
-
-@media(max-width:600px) {
-  .hero h1 {font-size: 30px;}
-  header {justify-content: center;}
-  .entry-buttons {grid-template-columns: 1fr;}
-}
-</style>
+        /* मोबाइल स्क्रीन के लिए रेस्पॉन्सिव डिज़ाइन */
+        @media (max-width: 900px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+                padding-top: 120px;
+            }
+            .btn-group {
+                justify-content: center;
+            }
+            .hero-content h1 {
+                font-size: 36px;
+            }
+            .nav-links {
+                display: none; /* मोबाइल पर सिंपल रखने के लिए */
+            }
+        }
+    </style>
 </head>
-
 <body>
 
-<!-- Starting Popup with 2 Buttons -->
-<div class="entry-overlay" id="entryPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
-  <div class="entry-modal">
-    <h2 id="popupTitle">Vyomika Enterprises</h2>
-    <p>Choose where you want to go:</p>
-    <div class="entry-buttons">
-      <button type="button" class="choice-btn choice-ecom" id="btnEcom">
-        1. E-Commerce
-      </button>
-      <button type="button" class="choice-btn choice-excel" id="btnExcel">
-        2. Excel Formulas
-      </button>
-    </div>
-  </div>
-</div>
+    <!-- नेविगेशन बार -->
+    <header>
+        <a href="#" class="logo">YourBrand</a>
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </header>
 
-<header>
-  <div class="logo">VYOMIKA ENTERPRISES</div>
-  <nav>
-    <a href="#home">Home</a>
-    <a href="#products">Shop</a>
-    <a href="#cart">Cart 🛒 (<span id="count">0</span>)</a>
-    <a href="/excel-formulas.html" class="nav-excel-link">Excel Tool</a>
-  </nav>
-</header>
+    <!-- मुख्य वेलकम सेक्शन -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <span class="badge">✨ Welcome to Our Platform</span>
+            <h1>आपकी रचनात्मकता और बिज़नेस के लिए <span>बेहतरीन शुरुआत</span></h1>
+            <p>
+                यहाँ आप अपने प्रोजेक्ट, वेबसाइट या ब्रांड के बारे में एक छोटा और आकर्षक परिचय लिख सकते हैं। यह डिज़ाइन पूरी तरह से मोबाइल और डेस्कटॉप के लिए तैयार है।
+            </p>
+            <div class="btn-group">
+                <a href="#get-started" class="btn btn-primary">शुरू करें (Get Started)</a>
+                <a href="#learn-more" class="btn btn-secondary">और जानें</a>
+            </div>
+        </div>
 
-<section class="hero" id="home">
-  <h1>Welcome to Vyomika Enterprises</h1>
-  <p>Discover Quality Products at Great Prices</p>
-  <a href="#products">
-    <button class="btn">Shop Now</button>
-  </a>
-</section>
+        <!-- अपनी इमेज या लोगो यहाँ लगाएँ -->
+        <div class="hero-image">
+            <!-- src में अपनी इमेज का पाथ डालें (जैसे: images/banner.png) -->
+            <img src="https://via.placeholder.com/450x400/1e293b/38bdf8?text=Your+Image+Here" alt="Welcome Banner">
+        </div>
+    </section>
 
-<section class="container" id="products">
-  <h2 class="section-title">Our Products</h2>
-
-  <input
-    class="search"
-    id="search"
-    placeholder="Search products..."
-    oninput="showProducts()"
-  >
-
-  <div class="products" id="productList"></div>
-</section>
-
-<section class="container" id="cart">
-  <h2 class="section-title">Shopping Cart 🛒</h2>
-
-  <div class="cart">
-    <div id="cartItems">Your cart is empty.</div>
-    <h3 id="total" style="margin-top:20px">Total: ₹0</h3>
-    <br>
-    <button class="btn" onclick="checkout()">Proceed to Checkout</button>
-  </div>
-</section>
-
-<footer>
-  <h3>Vyomika Enterprises</h3>
-  <p>Thank you for shopping with us!</p>
-  <p style="margin-top:10px">© 2026 Vyomika Enterprises</p>
-</footer>
-
-<script>
-const entryPopup = document.getElementById("entryPopup");
-const btnEcom = document.getElementById("btnEcom");
-const btnExcel = document.getElementById("btnExcel");
-
-btnEcom.addEventListener("click", () => {
-  entryPopup.classList.add("hidden");
-});
-
-btnExcel.addEventListener("click", () => {
-  window.location.href = "/excel-formulas.html";
-});
-
-const products = [
-  {id:1,name:"Premium Product 1",price:499,emoji:"🎁"},
-  {id:2,name:"Premium Product 2",price:799,emoji:"⌚"},
-  {id:3,name:"Premium Product 3",price:999,emoji:"🎧"},
-  {id:4,name:"Premium Product 4",price:599,emoji:"👜"},
-  {id:5,name:"Premium Product 5",price:1299,emoji:"👟"},
-  {id:6,name:"Premium Product 6",price:399,emoji:"🎒"}
-];
-
-let cart = [];
-
-function showProducts() {
-  const search = document.getElementById("search").value.toLowerCase();
-
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search)
-  );
-
-  document.getElementById("productList").innerHTML =
-    filtered.map(p => `
-      <div class="card">
-        <div class="product-image">${p.emoji}</div>
-        <h3>${p.name}</h3>
-        <div class="price">₹${p.price}</div>
-        <button class="btn" onclick="addToCart(${p.id})">
-          Add to Cart
-        </button>
-      </div>
-    `).join("") || "No products found";
-}
-
-function addToCart(id) {
-  const product = products.find(p => p.id === id);
-  const item = cart.find(p => p.id === id);
-
-  if(item) {
-    item.qty++;
-  } else {
-    cart.push({...product,qty:1});
-  }
-
-  updateCart();
-}
-
-function updateCart() {
-  const count = cart.reduce((sum,p) => sum+p.qty,0);
-  const total = cart.reduce((sum,p) => sum+p.price*p.qty,0);
-
-  document.getElementById("count").innerText = count;
-  document.getElementById("total").innerText = "Total: ₹"+total;
-
-  document.getElementById("cartItems").innerHTML =
-    cart.length ? cart.map(p => `
-      <div class="cart-item">
-        <span>${p.name} × ${p.qty}</span>
-        <span>₹${p.price*p.qty}</span>
-        <button onclick="removeItem(${p.id})">Remove</button>
-      </div>
-    `).join("") : "Your cart is empty.";
-}
-
-function removeItem(id) {
-  cart = cart.filter(p => p.id !== id);
-  updateCart();
-}
-
-function checkout() {
-  if(cart.length === 0) {
-    alert("Please add products to your cart first!");
-    return;
-  }
-
-  alert("Your cart is ready! Online checkout and payment will be connected in the next step.");
-}
-
-showProducts();
-</script>
+    <!-- फ़ुटर -->
+    <footer>
+        <p>&copy; 2026 YourBrand. All Rights Reserved.</p>
+    </footer>
 
 </body>
 </html>
