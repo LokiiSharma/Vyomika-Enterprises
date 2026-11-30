@@ -3,11 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome | आपका स्वागत है</title>
+    <title>Vyomika Enterprises | आपका स्वागत है</title>
     <!-- Google Fonts से आधुनिक फ़ॉन्ट -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        /* बेसिक रीसेट */
+        /* स्मूद स्क्रॉलिंग और बेसिक रीसेट */
+        html {
+            scroll-behavior: smooth;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -16,7 +20,7 @@
         }
 
         body {
-            background-color: #0f172a; /* डार्क बैकग्राउंड थीम */
+            background-color: #0f172a;
             color: #f8fafc;
             overflow-x: hidden;
         }
@@ -30,7 +34,7 @@
             position: fixed;
             width: 100%;
             top: 0;
-            background: rgba(15, 23, 42, 0.85);
+            background: rgba(15, 23, 42, 0.9);
             backdrop-filter: blur(10px);
             z-index: 1000;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -67,7 +71,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 100px 8% 50px;
+            padding: 120px 8% 60px;
             gap: 40px;
         }
 
@@ -87,8 +91,8 @@
         }
 
         .hero-content h1 {
-            font-size: 48px;
-            line-height: 1.2;
+            font-size: 46px;
+            line-height: 1.25;
             margin-bottom: 20px;
         }
 
@@ -107,6 +111,7 @@
         .btn-group {
             display: flex;
             gap: 15px;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -117,6 +122,7 @@
             text-decoration: none;
             transition: all 0.3s ease;
             cursor: pointer;
+            display: inline-block;
         }
 
         .btn-primary {
@@ -140,7 +146,6 @@
             border-color: #f8fafc;
         }
 
-        /* दाईं तरफ़ की इमेज/ग्राफ़िक के लिए जगह */
         .hero-image {
             flex: 1;
             display: flex;
@@ -155,72 +160,158 @@
             object-fit: cover;
         }
 
-        /* फ़ुटर */
-        footer {
-            text-align: center;
-            padding: 20px;
-            color: #64748b;
-            font-size: 14px;
+        /* सामान्य सेक्शन स्टाइलिंग (Get Started, About, Contact) */
+        section.content-section {
+            padding: 100px 8%;
             border-top: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        /* मोबाइल स्क्रीन के लिए रेस्पॉन्सिव डिज़ाइन */
-        @media (max-width: 900px) {
-            .hero {
-                flex-direction: column;
-                text-align: center;
-                padding-top: 120px;
-            }
-            .btn-group {
-                justify-content: center;
-            }
-            .hero-content h1 {
-                font-size: 36px;
-            }
-            .nav-links {
-                display: none; /* मोबाइल पर सिंपल रखने के लिए */
-            }
+        .section-header {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 60px;
         }
-    </style>
-</head>
-<body>
 
-    <!-- नेविगेशन बार -->
-    <header>
-        <a href="#" class="logo">YourBrand</a>
-        <ul class="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#about">About</a></li>
-            <li><a href="#services">Services</a></li>
-            <li><a href="#contact">Contact</a></li>
-        </ul>
-    </header>
+        .section-header h2 {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
 
-    <!-- मुख्य वेलकम सेक्शन -->
-    <section class="hero" id="home">
-        <div class="hero-content">
-            <span class="badge">✨ Welcome to Our Platform</span>
-            <h1>आपकी रचनात्मकता और बिज़नेस के लिए <span>बेहतरीन शुरुआत</span></h1>
-            <p>
-                यहाँ आप अपने प्रोजेक्ट, वेबसाइट या ब्रांड के बारे में एक छोटा और आकर्षक परिचय लिख सकते हैं। यह डिज़ाइन पूरी तरह से मोबाइल और डेस्कटॉप के लिए तैयार है।
-            </p>
-            <div class="btn-group">
-                <a href="#get-started" class="btn btn-primary">शुरू करें (Get Started)</a>
-                <a href="#learn-more" class="btn btn-secondary">और जानें</a>
-            </div>
-        </div>
+        .section-header h2 span {
+            color: #38bdf8;
+        }
 
-        <!-- अपनी इमेज या लोगो यहाँ लगाएँ -->
-        <div class="hero-image">
-            <!-- src में अपनी इमेज का पाथ डालें (जैसे: images/banner.png) -->
-            <img src="https://via.placeholder.com/450x400/1e293b/38bdf8?text=Your+Image+Here" alt="Welcome Banner">
-        </div>
-    </section>
+        .section-header p {
+            color: #94a3b8;
+            font-size: 16px;
+        }
 
-    <!-- फ़ुटर -->
-    <footer>
-        <p>&copy; 2026 YourBrand. All Rights Reserved.</p>
-    </footer>
+        /* Get Started / Services कार्ड्स ग्रिड */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
 
-</body>
-</html>
+        .card {
+            background: #1e293b;
+            padding: 35px 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: #38bdf8;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            font-size: 22px;
+            margin-bottom: 12px;
+            color: #f8fafc;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .card-link {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .card-link:hover {
+            text-decoration: underline;
+        }
+
+        /* About सेक्शन */
+        .about-container {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            flex-wrap: wrap;
+        }
+
+        .about-text {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .about-text h3 {
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .about-text p {
+            color: #94a3b8;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .stat-box h4 {
+            font-size: 32px;
+            color: #38bdf8;
+        }
+
+        .stat-box span {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        /* Contact / Inquiry फ़ॉर्म सेक्शन */
+        .contact-box {
+            max-width: 650px;
+            margin: 0 auto;
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 15px;
