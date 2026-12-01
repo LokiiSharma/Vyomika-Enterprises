@@ -10,45 +10,94 @@
       font-family: Arial, sans-serif;
       background: #0f172a;
       color: #f8fafc;
+      min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
-      text-align: center;
       padding: 20px;
     }
     .card {
-      max-width: 540px;
+      max-width: 600px;
+      width: 100%;
       background: #1e293b;
       padding: 36px;
       border-radius: 14px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      text-align: center;
     }
-    h1 {
-      margin-top: 0;
-      font-size: 2rem;
-    }
-    p {
-      color: #cbd5e1;
-      line-height: 1.6;
-    }
-    a.btn {
-      display: inline-block;
+    button.btn {
       margin-top: 16px;
       padding: 12px 24px;
       background: #38bdf8;
       color: #0f172a;
-      text-decoration: none;
+      border: none;
+      font-size: 1rem;
       font-weight: bold;
       border-radius: 8px;
+      cursor: pointer;
+    }
+    button.btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+    /* Andar wala page shuru mein chhupa rahega */
+    #inner-page {
+      display: none;
+    }
+    .grid {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 24px 0;
+    }
+    .box {
+      background: #0f172a;
+      padding: 20px;
+      border-radius: 10px;
+      flex: 1 1 200px;
     }
   </style>
 </head>
 <body>
-  <div class="card">
+
+  <!-- 1. Welcome Screen -->
+  <div id="welcome-page" class="card">
     <h1>Welcome!</h1>
-    <p>Yeh meri website ka welcome page hai jo GitHub Pages par live hai.</p>
-    <a class="btn" href="#about">Explore More</a>
+    <p>Yeh meri website ka welcome page hai.</p>
+    <button class="btn" onclick="openInnerPage()">Explore More</button>
   </div>
+
+  <!-- 2. Click karne par andar khulne wala Page -->
+  <div id="inner-page" class="card">
+    <h2>Main Content / Dashboard</h2>
+    <p>Yahan aapki website ka andar ka hissa khul gaya hai.</p>
+
+    <div class="grid">
+      <div class="box">
+        <h3>Section 1</h3>
+        <p>Apne projects ya services ki detail yahan likhein.</p>
+      </div>
+      <div class="box">
+        <h3>Section 2</h3>
+        <p>Contact links, updates ya tools yahan add karein.</p>
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" onclick="goBack()">← Back</button>
+  </div>
+
+  <script>
+    function openInnerPage() {
+      document.getElementById("welcome-page").style.display = "none";
+      document.getElementById("inner-page").style.display = "block";
+    }
+
+    function goBack() {
+      document.getElementById("inner-page").style.display = "none";
+      document.getElementById("welcome-page").style.display = "block";
+    }
+  </script>
+
 </body>
 </html>
