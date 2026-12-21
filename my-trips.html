@@ -1,5 +1,26 @@
 <!doctype html><html lang="en-IN"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My trips | Vyomika Travel</title><style>
 :root{color-scheme:dark;--bg:#151915;--card:#212820;--text:#f5efe4;--muted:#c5c8b7;--lime:#d8eba6;--border:#4d594a;--gold:#f1cb89}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}header{border-bottom:1px solid var(--border)}header div,main{max-width:900px;margin:auto;padding:14px 20px}header div{display:flex;align-items:center;justify-content:space-between;gap:10px}header strong,a{color:var(--lime)}h1{margin:.15em 0;font-size:clamp(2rem,7vw,3.6rem);line-height:1.05}h2{font-size:1.25rem;margin:.1em 0}p{margin:.5em 0;color:var(--muted)}.overline,.pill{color:var(--gold);font-weight:650}.pill{display:inline-block;border:1px solid var(--border);border-radius:22px;padding:3px 9px;font-size:.9rem}.panel,.row{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0}.intro{margin:19px 0}.notice{border-left:3px solid var(--gold);padding-left:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}label{display:block}button,select,input{font:inherit;border:1px solid var(--border);border-radius:8px;background:#161d16;color:var(--text);padding:8px 10px}select,input{width:100%}button{cursor:pointer;margin-top:8px}button:disabled{opacity:.55;cursor:wait}.primary{background:var(--lime);color:#192017;font-weight:750}.danger{color:#ffc4b8}.right{color:var(--gold)}.actions{display:flex;gap:8px;flex-wrap:wrap}.key{font-weight:700;color:var(--lime);font-size:1.2rem}@media(max-width:570px){.grid{grid-template-columns:1fr}.panel,.row{padding:13px}}
+</style><style id="vyomika-light-theme">
+:root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--text:#151515;--muted:#525252;--lime:#202020;--border:#d1d1d1;--gold:#414141}
+header{background:#fff} header div{flex-wrap:wrap}
+header strong,.overline{letter-spacing:.075em;font-size:.82rem;font-weight:750}
+main{padding-top:24px;padding-bottom:40px}
+a{text-underline-offset:.2em}
+.panel,.row{box-shadow:0 1px 2px #0000000a}
+.pill{background:#ededed;border-color:#d4d4d4}
+.notice{background:#e9e9e9;border-left-color:#717171;padding:10px 12px;border-radius:0 7px 7px 0}
+button,select,input{background:#fff;color:#191919;border-color:#767676;min-height:42px}
+button:not(:disabled):hover{background:#e9e9e9}
+button.primary{color:#fff;background:#222;border-color:#222}
+button.primary:not(:disabled):hover{background:#424242}
+button.danger{color:#242424;text-decoration:underline;text-underline-offset:.2em}
+:focus-visible{outline:2px solid #171717;outline-offset:3px}
+#rev-metrics .row:nth-child(4){border-color:#9c9c9c;background:#eeeeee}
+#rev-metrics .row:nth-child(4) strong{color:#202020}
+.rev-table thead{background:#ededed}
+.rev-table tbody tr:nth-child(even){background:#f7f7f7}
+.rev-editor form{background:#fff;padding:8px;border:1px solid #d1d1d1;border-radius:8px;margin-top:6px}
+@media(max-width:570px){header div,main{padding-inline:14px}main{padding-top:17px}}
 </style><header><div><strong>VYOMIKA TRAVEL</strong><span class="pill">Customer demo</span></div></header><main><h1>My trips</h1><p>Only demo requests made on this browser are listed. Keep your private link to check a booking on another device.</p><a href="/">New enquiry</a><div id="mine" role="status"></div></main><script>
 const by=id=>document.getElementById(id);
 function build(tag,t,cls){const e=document.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;}
