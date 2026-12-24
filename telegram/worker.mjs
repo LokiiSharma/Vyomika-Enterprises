@@ -1,18 +1,23 @@
 import { account, session, smsReady } from './accounts.mjs';
 const linkLifetime = 60 * 60 * 1000;
 const site = 'https://www.vyomikaenterprises.in';
+const allowedSites = new Set([site, 'https://travelindia.vyomikaenterprises.in']);
 const cors = {
-  'Access-Control-Allow-Origin': site,
+  Vary: 'Origin',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store',
 };
-const reply = (status, body = null) => new Response(body, { status, headers: cors });
+const replyFor = req => (status, body = null) => {
+  const origin = req.headers.get('Origin');
+  return new Response(body, {status, headers:{...cors, ...(allowedSites.has(origin) ? {'Access-Control-Allow-Origin': origin} : {})}});
+};
 const city = (v) =>
   typeof v === 'string' && v.length <= 80 && /^[\p{L}\p{M}\p{N} .,'&()-]+$/u.test(v) && /\p{L}/u.test(v);
 
 async function create(req, env, web) {
-  if (req.headers.get('Origin') !== site) return reply(403);
+  const reply = replyFor(req);
+  if (!allowedSites.has(req.headers.get('Origin'))) return reply(403);
   if (req.method === 'OPTIONS') return reply(204);
   if (req.method !== 'POST') return reply(405);
   if (
@@ -127,7 +132,8 @@ async function notifyOwner(env, id, details) {
 }
 
 async function webStatus(req, env) {
-  if (req.headers.get('Origin') !== site) return reply(403);
+  const reply = replyFor(req);
+  if (!allowedSites.has(req.headers.get('Origin'))) return reply(403);
   if (req.method === 'OPTIONS') return reply(204);
   if (req.method !== 'POST') return reply(405);
   const key = req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];
@@ -340,6 +346,7 @@ export default {
       .run();
   },
   async fetch(req, env) {
+    const reply = replyFor(req);
     const path = new URL(req.url).pathname;
     if (path === '/owner/booking-approve') return await ownerDashboardApprove(req,env);
     if (path === '/owner/booking-list') return await ownerDashboardBookings(req,env);
@@ -347,7 +354,7 @@ export default {
       return reply(503);
     try {
       if (['/config', '/otp/send', '/otp/check', '/me', '/logout'].includes(path)) {
-        if (req.headers.get('Origin') !== site) return reply(403);
+        if (!allowedSites.has(req.headers.get('Origin'))) return reply(403);
         return await account(req, env, path, reply);
       }
       if (path === '/status') return await webStatus(req, env);
