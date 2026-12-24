@@ -54,6 +54,10 @@ async function update(env, event) {
   if (chat?.type !== 'private') return;
   const user = String(chat.id);
   const sql = (query,...values) => env.DB.prepare(query).bind(...values);
+  if (msg?.text === '/start') {
+    return send(user, 'Welcome to Vyomika Travel. Enter your trip details on the website, then open the private link and tap Start within one hour.',
+      [{text:'Request a trip',url:site + '/trip.html'}]);
+  }
   if (msg?.text === '/id') return send(user,'Your Telegram ID: ' + user);
   const start = msg?.text?.match(/^\/start (trip|status)_([a-f0-9]{32})$/);
   const action = cb?.data?.match(/^(confirmed|declined):([a-f0-9]{32})$/);

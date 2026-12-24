@@ -7,7 +7,7 @@ import worker from './worker.mjs';
 for (const decision of ['confirmed','declined']) test(decision,async t=>{
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'));
-  const env = {BOT_TOKEN:'test', OWNER_ID:'11', BOT_USERNAME:'TripBot', WEBHOOK_SECRET:'secret',
+  const env = {BOT_TOKEN:'test', OWNER_ID:'11', BOT_USERNAME:'VyomikaTravelBookingBot', WEBHOOK_SECRET:'secret',
     LIMIT:{limit:()=>({success:true})},DB:{prepare:q=>({bind:(...args)=>({
       first:()=>db.prepare(q).get(...args),run:()=>db.prepare(q).run(...args)
     })})}};
@@ -26,12 +26,14 @@ for (const decision of ['confirmed','declined']) test(decision,async t=>{
   const trip={pickup:'Hisar',destination:'Sikar',day:'2099-01-01',hour:'10:30',phone:'9000000001',vehicle:'Swift',journey:'One way'};
   assert.equal((await post('trip',{...trip,phone:'123'})).status,400);
   const link=await (await post('trip',trip)).text();
-  assert.match(link,/^https:\/\/t.me\/TripBot\?start=trip_[a-f0-9]{32}$/);
+  assert.match(link,/^https:\/\/t.me\/VyomikaTravelBookingBot\?start=trip_[a-f0-9]{32}$/);
   const id=link.split('trip_')[1];
   const chat=id=>({id,type:'private'});
   const start=(user,type='trip')=>post('telegram',{message:{chat:chat(user),text:'/start '+type+'_'+id}});
   const decide=(user,d)=>post('telegram',{callback_query:{message:{chat:chat(user)},from:{id:user},data:d+':'+id}});
   assert.equal((await post('telegram',{},'bad')).status,403);
+  await post('telegram',{message:{chat:chat(22),text:'/start'}});
+  assert.equal(messages.pop().reply_markup.inline_keyboard[0][0].url, 'https://www.vyomikaenterprises.in/trip.html');
   await start(22);
   assert.equal(messages[0].chat_id,'11');
   assert.match(messages[1].text,/pending/);

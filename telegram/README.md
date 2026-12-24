@@ -12,8 +12,7 @@ Status links work only for the linked chat. Contact numbers are self-reported.
    Put the returned database UUID in wrangler.toml in place of REPLACE_WITH_D1_ID.
    Run `npx wrangler@4 d1 execute vyomika-trips --remote --file schema.sql`
    then `npx wrangler@4 deploy`.
-3. Use `npx wrangler@4 secret put BOT_TOKEN`, then repeat with BOT_USERNAME
-   (without @) and WEBHOOK_SECRET (generate 64 random hex characters in a password manager).
+3. Use `npx wrangler@4 secret put BOT_TOKEN`, then repeat with WEBHOOK_SECRET (generate 64 random hex characters in a password manager).
    Run `python3 webhook.py` in a private terminal using the same secrets.
    Never paste credentials into chat, Git or the website.
 4. Send /id to your bot from the owner's personal Telegram account.

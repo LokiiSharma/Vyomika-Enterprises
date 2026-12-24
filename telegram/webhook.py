@@ -24,7 +24,8 @@ def telegram(method, **data):
         pass
     raise SystemExit("Telegram request failed: " + method)
 
-print("Bot:", telegram("getMe")["username"])
+if telegram("getMe")["username"].lower() != "vyomikatravelbookingbot":
+    raise SystemExit("Wrong bot. Expected @VyomikaTravelBookingBot. Webhook unchanged.")
 endpoint = url + "/telegram"
 if telegram("getWebhookInfo")["url"] not in ("", endpoint):
     raise SystemExit("Bot already connected to another service")

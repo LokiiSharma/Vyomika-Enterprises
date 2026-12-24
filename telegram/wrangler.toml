@@ -1,6 +1,10 @@
 name = "vyomika-telegram"
 main = "worker.mjs"
 compatibility_date = "2025-10-01"
+
+[vars]
+BOT_USERNAME = "VyomikaTravelBookingBot"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "vyomika-trips"
