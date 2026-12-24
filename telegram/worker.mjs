@@ -256,18 +256,18 @@ async function update(env, event) {
 // Server-to-server, deliberately read-only. Never returns the full private receipt key.
 const dashboardHeaders = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const dashboardReply = (status, value) => new Response(JSON.stringify(value), {status,headers:dashboardHeaders});
+// The dashboard holds the private key in encrypted server configuration. This worker holds only its public verification key.
+const dashboardVerificationKey={"kty":"EC","x":"zYEtZJZfRICPZj27xVr_8xrd-L7H0WrIcWoDqXg8eDI","y":"wna0SDTvIG-9WR3EUka35TWv2AE0Av28e0NJgqDWLuI","crv":"P-256"};
 async function dashboardAuth(req, env) {
-  const secret = env.OWNER_DASHBOARD_READ_KEY;
-  const header = req.headers.get('Authorization');
-  if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret) ||
-      typeof header !== 'string' || !/^Bearer [a-f0-9]{64}$/.test(header) ||
-      req.headers.has('Origin')) return false;
-  const encode = value => new TextEncoder().encode(value);
-  const [a,b] = await Promise.all([secret,header.slice(7)].map(v=>crypto.subtle.digest('SHA-256', encode(v))));
-  const aa=new Uint8Array(a),bb=new Uint8Array(b);
-  let difference=0;
-  for(let i=0;i<aa.length;i++) difference|=aa[i]^bb[i];
-  return difference===0;
+  const auth=req.headers.get('Authorization')?.match(/^VyomikaSig (\d{13})\.([a-f0-9]{128})$/);
+  const offset=new URL(req.url).searchParams.get('offset')??'0';
+  if(!auth||req.headers.has('Origin')||!/^\d{1,7}$/.test(offset)||Math.abs(Date.now()-Number(auth[1]))>60000)return false;
+  try{
+    const publicKey=await crypto.subtle.importKey('jwk',dashboardVerificationKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const signature=Uint8Array.from(auth[2].match(/../g),h=>parseInt(h,16));
+    const payload=new TextEncoder().encode('GET|/owner/booking-list|'+offset+'|'+auth[1]);
+    return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,signature,payload);
+  }catch{return false;}
 }
 export async function ownerDashboardBookings(req, env) {
   if (req.method !== 'GET') return dashboardReply(405,{ok:false});
