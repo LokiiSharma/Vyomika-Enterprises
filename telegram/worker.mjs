@@ -1,7 +1,7 @@
 import { account, session, smsReady } from './accounts.mjs';
 const linkLifetime = 60 * 60 * 1000;
 const site = 'https://www.vyomikaenterprises.in';
-const allowedSites = new Set([site, 'https://travelindia.vyomikaenterprises.in']);
+const allowedSites = new Set([site, 'https://travelindia.vyomikaenterprises.in', 'https://hisartaxi.vyomikaenterprises.in']);
 const cors = {
   Vary: 'Origin',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
