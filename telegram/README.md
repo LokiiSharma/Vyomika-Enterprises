@@ -1,10 +1,15 @@
-# Telegram trip requests
+# Website bookings and Telegram owner alerts
 
-GitHub Pages shows the existing WhatsApp option until telegramEndpoint is set.
-Activation switches the form to Telegram only. A request is not a reservation.
-The customer must open the unique link and press Start within one hour and before pickup.
-The first private chat to redeem the link owns the booking. Do not forward that link.
-Status links work only for the linked chat. Contact numbers are self-reported.
+Customers submit POST /request on trip.html without signing into Telegram. A random
+128-bit UUID (version 4) in the URL fragment serves as a private receipt. Keep it
+private. POST /status takes it as a bearer credential and returns only the state.
+The page polls every 20 seconds while pending. Save the link to reopen it.
+The owner receives the supplied contact and trip on Telegram. Verify the
+self-reported mobile number and fare before accepting. A queued notification
+retries every five minutes until pickup. Browser retries with the same key
+do not create another record. Telegram deliveries may repeat on network errors.
+A legacy /trip link still requires Telegram Start within one hour and before pickup.
+The owner alone can decide. Status rows expire 30 days after pickup.
 
 1. Create a dedicated bot via @BotFather with /newbot. Keep its token private.
 2. Sign in to Cloudflare. From this directory with Node 22.13+ and Python 3 run
@@ -23,11 +28,5 @@ Status links work only for the linked chat. Contact numbers are self-reported.
    Set its numeric reply using `npx wrangler@4 secret put OWNER_ID`.
    Only this private account can decide requests. Accept confirms immediately.
    Verify fare, advance and availability separately before accepting.
-5. Set telegramEndpoint in trip.html to the deployed Worker URL plus /trip.
-   Test from https://www.vyomikaenterprises.in with a second account before advertising.
-   Verify owner buttons, customer notification and private status link. Clear the endpoint to roll back.
-
-D1 cleanup runs hourly for unclaimed links past one hour and trips over 30 days
-past pickup. Telegram chat copies are separate. Telegram retries may repeat a
-notification after a transport error. A decision cannot be reversed by pressing
-a different button. Run `node --test worker.test.mjs` for local SQLite tests.
+5. Set the API base in trip.html to the deployed origin. Run node --test worker.test.mjs.
+   Verify both web and legacy requests. Production uses https://www.vyomikaenterprises.in.

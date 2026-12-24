@@ -2,7 +2,7 @@ const linkLifetime = 60 * 60 * 1000;
 const site = 'https://www.vyomikaenterprises.in';
 const cors = {
   'Access-Control-Allow-Origin': site,
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store'
 };
@@ -10,14 +10,14 @@ const reply = (status, body=null) => new Response(body, {status, headers:cors});
 const city = v => typeof v === 'string' && v.length <= 80 &&
   /^[\p{L}\p{M}\p{N} .,'&()-]+$/u.test(v) && /\p{L}/u.test(v);
 
-async function create(req, env) {
+async function create(req, env, web) {
   if (req.headers.get('Origin') !== site) return reply(403);
   if (req.method === 'OPTIONS') return reply(204);
   if (req.method !== 'POST') return reply(405);
   if (req.headers.get('Content-Type') !== 'application/json' ||
       Number(req.headers.get('Content-Length') ?? Infinity) > 4096) return reply(400);
   if (!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')})).success) return reply(429);
-  const {pickup, destination, day, hour, vehicle, journey, phone} = await req.json().catch(()=>null) || {};
+  const {pickup, destination, day, hour, vehicle, journey, phone, key} = await req.json().catch(()=>null) || {};
   const time = day + 'T' + hour;
   const when = Date.parse(time + '+05:30');
   if (!city(pickup) || !city(destination) ||
@@ -29,9 +29,46 @@ async function create(req, env) {
   const id = crypto.randomUUID().replaceAll('-','');
   const details = [pickup + ' → ' + destination, day + ' ' + hour + ' IST',
     vehicle + ' · ' + journey, 'Contact +91 ' + phone].join('\n');
+  if (web) {
+    if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return reply(400);
+    const inserted = await env.DB.prepare(
+      "INSERT OR IGNORE INTO trips(id,details,pickup,created,customer) VALUES(?,?,?,?,'web') RETURNING id"
+    ).bind(key,details,when,Date.now()).first();
+    if (!inserted) {
+      const previous = await env.DB.prepare("SELECT details FROM trips WHERE id=? AND customer='web'").bind(key).first();
+      return reply(previous?.details === details ? 200 : 409);
+    }
+    // The request remains available on the status page during a Telegram outage.
+    await notifyOwner(env,key,details).catch(()=>{});
+    return reply(201);
+  }
   await env.DB.prepare('INSERT INTO trips(id,details,pickup,created) VALUES(?,?,?,?)')
     .bind(id,details,when,Date.now()).run();
   return reply(201,'https://t.me/' + env.BOT_USERNAME + '?start=trip_' + id);
+}
+
+async function notifyOwner(env,id,details) {
+  await telegram(env,'sendMessage',{
+    chat_id:env.OWNER_ID, protect_content:true,
+    text:'Web request ' + id.slice(0,8) + '\n' + details + '\nVerify the phone and fare before accepting.',
+    reply_markup:{inline_keyboard:[[
+      {text:'Accept',callback_data:'confirmed:'+id},
+      {text:'Reject',callback_data:'declined:'+id}
+    ]]}
+  });
+  await env.DB.prepare('UPDATE trips SET owner_notified=1 WHERE id=?').bind(id).run();
+}
+
+async function webStatus(req,env) {
+  if (req.headers.get('Origin') !== site) return reply(403);
+  if (req.method === 'OPTIONS') return reply(204);
+  if (req.method !== 'POST') return reply(405);
+  const key = req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];
+  if (!key) return reply(400);
+  const row = await env.DB.prepare("SELECT decision,pickup,owner_notified FROM trips WHERE id=? AND customer='web'")
+    .bind(key).first();
+  if (!row) return reply(404);
+  return reply(200,row.decision || (row.pickup <= Date.now() ? 'expired' : row.owner_notified ? 'pending' : 'queued'));
 }
 
 async function telegram(env, method, body) {
@@ -106,7 +143,7 @@ async function update(env, event) {
   await sql('UPDATE trips SET decision=? WHERE id=? AND decision IS NULL AND customer IS NOT NULL AND pickup>?',
     type,id,Date.now()).run();
   const row = await read();
-  if (row?.decision && !row.delivered) {
+  if (row?.decision && row.customer !== 'web' && !row.delivered) {
     await status(row);
     await sql('UPDATE trips SET delivered=1 WHERE id=?',id).run();
   }
@@ -117,7 +154,12 @@ async function update(env, event) {
 export default {
   async scheduled(event,env) {
     if (event.cron === '*/5 * * * *') {
-      await connectBot(env);
+      if (env.OWNER_ID) {
+        const {results} = await env.DB.prepare(
+          "SELECT id,details FROM trips WHERE customer='web' AND owner_notified=0 AND decision IS NULL AND created<? AND pickup>? ORDER BY created LIMIT 10"
+        ).bind(Date.now()-60000,Date.now()).all();
+        for (const row of results) await notifyOwner(env,row.id,row.details);
+      } else await connectBot(env);
       return;
     }
     await env.DB.prepare('DELETE FROM trips WHERE (customer IS NULL AND created<?) OR pickup<?')
@@ -128,7 +170,8 @@ export default {
     if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || !/^[\w]{2,29}bot$/i.test(env.BOT_USERNAME || ''))
       return reply(503);
     try {
-      if (path === '/trip' && /^[1-9]\d+$/.test(env.OWNER_ID)) return await create(req,env);
+      if (path === '/status') return await webStatus(req,env);
+      if (['/trip','/request'].includes(path) && /^[1-9]\d+$/.test(env.OWNER_ID)) return await create(req,env,path === '/request');
       if (path !== '/telegram' || req.method !== 'POST') return reply(404);
       if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return reply(403);
       await update(env,await req.json());

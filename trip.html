@@ -12,7 +12,7 @@ header{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.
 svg{background:#124d40;border-radius:14px;padding:8px}
 h1{font-size:clamp(34px,6vw,52px);line-height:1.2;margin:36px 0 8px}
 p{margin:8px 0 22px;color:#435b54}
-form{background:white;border:1px solid #dae2d9;border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 12px 40px #163b310a}
+form,#receipt{background:white;border:1px solid #dae2d9;border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 12px 40px #163b310a}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 label{font-weight:650;font-size:14px;min-width:0}
 input,select,button{display:block;margin-top:6px;border:1px solid #adbbb3;background:white;border-radius:12px;padding:12px;width:100%;min-width:0;color:inherit;font:400 16px system-ui;min-height:50px}
@@ -29,9 +29,10 @@ a{color:#124d40}
 <path d="M6 6L16 26L26 6" fill="none" stroke="#dbefac" stroke-width="4" stroke-linecap="round"/>
 <circle cx="16" cy="8" r="3" fill="white"/></svg>VYOMIKA ENTERPRISES · TRAVEL</header>
 <h1 lang="hi">कहाँ जाना है?</h1>
-<p>Request a taxi quote on WhatsApp. We'll confirm the fare and availability there.</p>
+<p>Request a taxi online. Check your booking status here.</p>
 <form id="trip" autocomplete="off" method="post">
-<div class="grid">
+<label>Mobile number (+91)<input type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="10-digit mobile number"></label>
+<div class="grid" style="margin-top:18px">
 <label>Pickup city or district<input name="pickup" required maxlength="80" placeholder="Hisar, Haryana"></label>
 <label>Destination<input name="destination" required maxlength="80" placeholder="Sikar, Rajasthan"></label>
 <label>Pickup date<input type="date" name="day" required></label>
@@ -39,134 +40,107 @@ a{color:#124d40}
 <label>Trip type<select name="journey"><option>Round trip</option><option>One way</option></select></label>
 <label>Vehicle<select name="vehicle"><option>Ertiga CNG</option><option>Swift</option></select></label>
 </div>
-<aside lang="hi">WhatsApp में मैसेज देखकर भेजें। गाड़ी और किराये की पुष्टि के बाद ही बुकिंग आगे बढ़ेगी। यहाँ कोई भुगतान नहीं लिया जाता।</aside>
-<fieldset id="automatic" hidden disabled style="border:none;padding:0;margin:0;min-width:0">
-<label>Callback number (+91)<input type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="10-digit mobile number"></label>
-<p>Send your number and trip details to Vyomika via WhatsApp for a callback. This does not confirm a booking.</p>
-<div id="challenge"></div>
-<button id="send" disabled>Request a callback</button>
-</fieldset>
-<button id="manual" formnovalidate disabled>Continue to WhatsApp →</button>
-<small id="info" role="status">Online enquiries are currently unavailable.</small>
+<aside lang="hi">बुकिंग के लिए अपना नंबर और यात्रा की जानकारी भेजें। जवाब इसी पेज पर मिलेगा। यहाँ भुगतान नहीं लिया जाता।</aside>
+<small>Your details will be saved and sent to the operator via Telegram for a callback. You don't need a Telegram account.</small>
+<button disabled>Send booking request</button>
+<small role="status" id="error"></small>
 </form>
+<section id="receipt" hidden>
+<p id="reference"></p>
+<h2 id="state" role="status">Checking status…</h2>
+<p id="explain"></p>
+<label>Private booking link<input id="link" readonly></label>
+<small lang="hi">लिंक सेव कर लें। इसे निजी रखें। पेज बंद होने पर इसी लिंक से जवाब देखें।</small>
+<button id="copy">Copy private link</button>
+<p><a href="trip.html">New booking request</a></p>
+</section>
 </main>
 <script>
-// Public deployment settings. Keep private keys in Worker secrets.
-const telegramEndpoint = 'https://vyomika-telegram.vyomika-enterprises.workers.dev/trip';
-const useTelegram = telegramEndpoint.startsWith('https://');
-const enquiryEndpoint = '';
-const turnstileSiteKey = '';
-const businessNumber = '918168354145';
-const form = document.querySelector('#trip');
+const api = 'https://vyomika-telegram.vyomika-enterprises.workers.dev';
+const by = id => document.getElementById(id);
+const form = by('trip');
 const fields = form.elements;
-function indiaNow() {
-  return new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
-}
-const manual = document.querySelector('#manual');
-const automatic = document.querySelector('#automatic');
-const send = document.querySelector('#send');
-const info = document.querySelector('#info');
-if (!useTelegram && (!enquiryEndpoint || !turnstileSiteKey)) automatic.remove();
-let challenge = '';
-let busy = false;
-if (!useTelegram && enquiryEndpoint.startsWith('https://') && turnstileSiteKey) {
-  const script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.onload = () => {
-    automatic.hidden = automatic.disabled = false;
-    manual.textContent = 'Or send directly via WhatsApp';
-    document.querySelector('aside').textContent = 'कॉल बैक के लिए नंबर दें या सीधे WhatsApp करें। किराया और गाड़ी की पुष्टि अलग से होगी।';
-    info.textContent = 'Direct WhatsApp opens a draft. Tap Send there to complete your request.';
-    window.turnstile.render('#challenge', {
-      sitekey:turnstileSiteKey, action:'trip', size:'flexible',
-      callback(token) { challenge = token; send.disabled = busy; },
-      'expired-callback'() { challenge = ''; send.disabled = true; },
-      'error-callback'() { challenge = ''; send.disabled = true; }
-    });
-  };
-  document.head.append(script);
-}
-fields.day.min = indiaNow().slice(0,10);
-if (/^[1-9]\d{7,14}$/.test(businessNumber)) {
-  manual.disabled = false;
-  document.querySelector('#info').textContent = 'WhatsApp will open with your trip details. Tap Send to request a quote.';
-}
-if (useTelegram) {
-  manual.remove();
-  automatic.hidden = automatic.disabled = send.disabled = false;
-  document.querySelector('.grid').before(automatic.querySelector('label'));
-  document.querySelector('h1 + p').textContent = 'Request a taxi and get booking updates on Telegram.';
-  document.querySelector('aside').textContent = 'Telegram में Start दबाएँ। बुकिंग की पुष्टि मालिक की मंज़ूरी के बाद होगी।';
-  automatic.querySelector('p').textContent = 'Your trip and phone number will be saved and shared with the operator via Telegram when you start the bot.';
-  send.textContent = 'Continue to Telegram →';
-  info.textContent = 'No payment is collected here.';
-}
-form.addEventListener('input', () => {
-  for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
-});
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (busy || (!useTelegram && manual.disabled)) return;
-  const direct = event.submitter === manual;
-  if (!useTelegram && !direct && (!challenge || send.disabled)) return;
-  const pickup = fields.pickup.value.trim();
-  const destination = fields.destination.value.trim();
-  if (!pickup) fields.pickup.setCustomValidity('Enter your pickup city.');
-  if (!destination || pickup.toLowerCase() === destination.toLowerCase())
-    fields.destination.setCustomValidity('Enter a different destination.');
-  const time = fields.day.value + 'T' + fields.hour.value;
-  if (time <= indiaNow()) fields.hour.setCustomValidity('Choose a future pickup time in India.');
-  if (direct && fields.phone) fields.phone.disabled = true;
-  const valid = form.reportValidity();
-  if (fields.phone) fields.phone.disabled = automatic.disabled;
-  if (!valid) return;
-  if (!direct) {
-    const data = {pickup, destination, challenge};
-    for (const key of ['day','hour','vehicle','journey','phone']) data[key] = fields[key].value;
-    busy = true;
-    send.disabled = manual.disabled = true;
-    form.inert = true;
-    info.textContent = 'Submitting your enquiry…';
+const submit = form.querySelector('button');
+const indiaNow = () => new Date(Date.now()+19800000).toISOString().slice(0,16);
+const states = {
+  queued:['Request saved · सूचना भेज रहे हैं','We are notifying the operator. Please keep this link.'],
+  pending:['Pending · जवाब का इंतज़ार है','Your request reached the operator. This page updates automatically.'],
+  confirmed:['Booking confirmed · बुकिंग पक्की है','The operator accepted your trip. Please confirm pickup arrangements by phone.'],
+  declined:['Request declined · बुकिंग स्वीकार नहीं हुई','You can submit a new request for a different pickup time.'],
+  expired:['Request expired','The pickup time passed before confirmation.'],
+  missing:['Link unavailable','Check your saved link. This request may have expired.'],
+  offline:['Checking again shortly…','Unable to refresh. Keep your link and check again later.']
+};
+function showStatus(key) {
+  form.hidden = true;
+  by('receipt').hidden = false;
+  document.querySelector('h1').textContent = 'बुकिंग की स्थिति';
+  document.querySelector('h1 + p').hidden = true;
+  by('reference').textContent = 'Request ID · ' + key.slice(0,8);
+  by('link').value = location.href;
+  by('copy').onclick = async () => {
     try {
-      const response = await fetch(useTelegram ? telegramEndpoint : enquiryEndpoint, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(data), signal:AbortSignal.timeout(22000)
-      });
-      if (useTelegram) {
-        const url = await response.text();
-        if (response.status !== 201 || !/^https:\/\/t\.me\/\w+bot\?start=trip_[a-f0-9]{32}$/i.test(url)) throw new Error();
-        const link = document.createElement('a');
-        link.href = url;
-        link.textContent = 'Open Telegram and press Start';
-        info.textContent = 'One step left. Tap Start within 1 hour and before pickup to send your request. Keep this link private.';
-        form.replaceChildren(link,info);
-        return;
-      }
-      if (response.status !== 202) throw new Error();
-      form.replaceChildren(info);
-      info.textContent = 'Enquiry submitted for WhatsApp delivery. Please wait for fare and vehicle confirmation.';
+      await navigator.clipboard.writeText(by('link').value);
+      by('copy').textContent = 'Link copied';
     } catch {
-      if (useTelegram) {
-        info.textContent = 'Request not sent. Please check the details and try again later.';
-        busy = send.disabled = false;
-        return;
-      }
-      info.textContent = 'Submission unconfirmed. You can contact us directly via WhatsApp.';
-      busy = manual.disabled = false;
-      challenge = '';
-      window.turnstile.reset();
-    } finally {
-      form.inert = false;
+      by('link').select();
+      by('copy').textContent = 'Select and copy the link above';
     }
-    return;
+  };
+  async function refresh() {
+    let state = 'offline';
+    try {
+      const res = await fetch(api+'/status',{method:'POST',headers:{Authorization:'Bearer '+key},
+        signal:AbortSignal.timeout(12000)});
+      if (res.status === 404) state = 'missing';
+      else if (res.ok) state = await res.text();
+    } catch {}
+    const [title,detail] = states[state] || states.offline;
+    by('state').textContent = title;
+    by('explain').textContent = detail;
+    if (['offline','queued','pending'].includes(state)) setTimeout(refresh,20000);
   }
-  const message = [
-    'Namaste Vyomika Enterprises, please confirm availability and fare.',
-    'From: ' + pickup, 'To: ' + destination,
-    'Pickup: ' + time.replace('T',' ') + ' IST',
-    fields.journey.value + ' / ' + fields.vehicle.value
-  ].join('\n');
-  location.assign('https://wa.me/' + businessNumber + '?text=' + encodeURIComponent(message));
-});
+  refresh();
+}
+window.addEventListener('hashchange',()=>location.reload());
+const saved = location.hash.match(/^#status=([a-f0-9]{32})$/);
+if (saved) showStatus(saved[1]);
+fields.day.min = indiaNow().slice(0,10);
+submit.disabled = false;
+let key;
+form.oninput = () => {
+  key = null;
+  for (const input of form.querySelectorAll('input')) input.setCustomValidity('');
+};
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  const data = Object.fromEntries(new FormData(form));
+  data.pickup = data.pickup.trim();
+  data.destination = data.destination.trim();
+  if (!data.pickup) fields.pickup.setCustomValidity('Enter pickup city.');
+  if (!data.destination || data.pickup.toLowerCase() === data.destination.toLowerCase())
+    fields.destination.setCustomValidity('Enter a different destination.');
+  if (data.day+'T'+data.hour <= indiaNow()) fields.hour.setCustomValidity('Choose a future time in India.');
+  if (!form.reportValidity()) return;
+  key ||= crypto.randomUUID().replaceAll('-','');
+  submit.disabled = form.inert = true;
+  by('error').textContent = 'Submitting…';
+  try {
+    const res = await fetch(api+'/request',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...data,key}),signal:AbortSignal.timeout(20000)});
+    if (res.ok) {
+      history.replaceState(null,'','#status='+key);
+      showStatus(key);
+    } else {
+      by('error').textContent = res.status === 400 ? 'Check your cities, mobile number and pickup time.' :
+        res.status === 429 ? 'Please wait a minute before trying again.' : 'Request unconfirmed. Retry without changing your details.';
+    }
+  } catch {
+    by('error').textContent = 'Connection interrupted. Retry without changing your details.';
+  } finally {
+    submit.disabled = form.inert = false;
+  }
+};
 </script>
 </html>

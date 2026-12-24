@@ -9,7 +9,7 @@ for (const decision of ['confirmed','declined']) test(decision,async t=>{
   db.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'));
   const env = {BOT_TOKEN:'test', OWNER_ID:'11', BOT_USERNAME:'VyomikaTravelBookingBot', WEBHOOK_SECRET:'secret',
     LIMIT:{limit:()=>({success:true})},DB:{prepare:q=>({bind:(...args)=>({
-      first:()=>db.prepare(q).get(...args),run:()=>db.prepare(q).run(...args)
+      all:()=>({results:db.prepare(q).all(...args)}),first:()=>db.prepare(q).get(...args),run:()=>db.prepare(q).run(...args)
     })})}};
   const messages=[];
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
@@ -49,6 +49,28 @@ for (const decision of ['confirmed','declined']) test(decision,async t=>{
   assert.ok(messages.at(-1).text.includes(decision));
   await start(33,'status');
   assert.match(messages.at(-1).text,/unavailable/);
+  const key='a'.repeat(32);
+  const webStatus = async token => worker.fetch(new Request('https://example.org/status',{
+    method:'POST',headers:{Origin:'https://www.vyomikaenterprises.in',Authorization:'Bearer '+token}
+  }),env);
+  messages.length=0;
+  assert.equal((await post('request',{...trip,key})).status,201);
+  assert.equal((await post('request',{...trip,key})).status,200);
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].chat_id,'11');
+  assert.equal((await webStatus(id)).status,404);
+  db.prepare('UPDATE trips SET owner_notified=0,created=1 WHERE id=?').run(key);
+  assert.equal(await (await webStatus(key)).text(),'queued');
+  messages.length=0;
+  await worker.scheduled({cron:'*/5 * * * *'},env);
+  assert.equal(messages.length,1);
+  assert.equal(await (await webStatus(key)).text(),'pending');
+  for(const user of [22,11]){
+    await post('telegram',{callback_query:{message:{chat:chat(user)},from:{id:user},data:decision+':'+key}});
+    assert.equal(await (await webStatus(key)).text(),user===11?decision:'pending');
+  }
+  assert.equal(messages.length,1);
+  db.prepare('DELETE FROM trips WHERE id=?').run(key);
   const now = Date.now();
   t.mock.method(Date,'now',()=>now);
   db.prepare('UPDATE trips SET customer=NULL, created=?').run(now-3600000);
@@ -87,6 +109,7 @@ test('setup verifies bot and keeps an existing webhook intact',async t=>{
   await run();
   assert.equal(calls.filter(x=>x==='setWebhook').length,1);
   env.OWNER_ID='11';
+  env.DB={prepare:()=>({bind:()=>({all:async()=>({results:[]})})})};
   calls.length=0;
   await run();
   assert.equal(calls.length,0);
