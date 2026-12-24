@@ -30,7 +30,7 @@ a{color:#124d40}
 <circle cx="16" cy="8" r="3" fill="white"/></svg>VYOMIKA ENTERPRISES · TRAVEL</header>
 <h1 lang="hi">कहाँ जाना है?</h1>
 <p>Request a taxi quote on WhatsApp. We'll confirm the fare and availability there.</p>
-<form id="trip" autocomplete="off">
+<form id="trip" autocomplete="off" method="post">
 <div class="grid">
 <label>Pickup city or district<input name="pickup" required maxlength="80" placeholder="Hisar, Haryana"></label>
 <label>Destination<input name="destination" required maxlength="80" placeholder="Sikar, Rajasthan"></label>
@@ -40,28 +40,63 @@ a{color:#124d40}
 <label>Vehicle<select name="vehicle"><option>Ertiga CNG</option><option>Swift</option></select></label>
 </div>
 <aside lang="hi">WhatsApp में मैसेज देखकर भेजें। गाड़ी और किराये की पुष्टि के बाद ही बुकिंग आगे बढ़ेगी। यहाँ कोई भुगतान नहीं लिया जाता।</aside>
-<button disabled>Continue to WhatsApp →</button>
+<fieldset id="automatic" hidden disabled style="border:none;padding:0;margin:0;min-width:0">
+<label>Callback number (+91)<input type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="10-digit mobile number"></label>
+<p>Send your number and trip details to Vyomika via WhatsApp for a callback. This does not confirm a booking.</p>
+<div id="challenge"></div>
+<button id="send" disabled>Request a callback</button>
+</fieldset>
+<button id="manual" formnovalidate disabled>Continue to WhatsApp →</button>
 <small id="info" role="status">Online enquiries are currently unavailable.</small>
 </form>
 </main>
 <script>
+// Public deployment settings. Keep private keys in Worker secrets.
+const enquiryEndpoint = '';
+const turnstileSiteKey = '';
 const businessNumber = '918168354145';
 const form = document.querySelector('#trip');
 const fields = form.elements;
 function indiaNow() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
 }
+const manual = document.querySelector('#manual');
+const automatic = document.querySelector('#automatic');
+const send = document.querySelector('#send');
+const info = document.querySelector('#info');
+if (!enquiryEndpoint || !turnstileSiteKey) automatic.remove();
+let challenge = '';
+let busy = false;
+if (enquiryEndpoint.startsWith('https://') && turnstileSiteKey) {
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  script.onload = () => {
+    automatic.hidden = automatic.disabled = false;
+    manual.textContent = 'Or send directly via WhatsApp';
+    document.querySelector('aside').textContent = 'कॉल बैक के लिए नंबर दें या सीधे WhatsApp करें। किराया और गाड़ी की पुष्टि अलग से होगी।';
+    info.textContent = 'Direct WhatsApp opens a draft. Tap Send there to complete your request.';
+    window.turnstile.render('#challenge', {
+      sitekey:turnstileSiteKey, action:'trip', size:'flexible',
+      callback(token) { challenge = token; send.disabled = busy; },
+      'expired-callback'() { challenge = ''; send.disabled = true; },
+      'error-callback'() { challenge = ''; send.disabled = true; }
+    });
+  };
+  document.head.append(script);
+}
 fields.day.min = indiaNow().slice(0,10);
 if (/^[1-9]\d{7,14}$/.test(businessNumber)) {
-  form.querySelector('button').disabled = false;
+  manual.disabled = false;
   document.querySelector('#info').textContent = 'WhatsApp will open with your trip details. Tap Send to request a quote.';
 }
 form.addEventListener('input', () => {
   for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
 });
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (form.querySelector('button').disabled) return;
+  if (busy || manual.disabled) return;
+  const direct = event.submitter === manual;
+  if (!direct && (!challenge || send.disabled)) return;
   const pickup = fields.pickup.value.trim();
   const destination = fields.destination.value.trim();
   if (!pickup) fields.pickup.setCustomValidity('Enter your pickup city.');
@@ -69,7 +104,35 @@ form.addEventListener('submit', event => {
     fields.destination.setCustomValidity('Enter a different destination.');
   const time = fields.day.value + 'T' + fields.hour.value;
   if (time <= indiaNow()) fields.hour.setCustomValidity('Choose a future pickup time in India.');
-  if (!form.reportValidity()) return;
+  if (direct && fields.phone) fields.phone.disabled = true;
+  const valid = form.reportValidity();
+  if (fields.phone) fields.phone.disabled = automatic.disabled;
+  if (!valid) return;
+  if (!direct) {
+    const data = {pickup, destination, challenge};
+    for (const key of ['day','hour','vehicle','journey','phone']) data[key] = fields[key].value;
+    busy = true;
+    send.disabled = manual.disabled = true;
+    form.inert = true;
+    info.textContent = 'Submitting your enquiry…';
+    try {
+      const response = await fetch(enquiryEndpoint, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(data), signal:AbortSignal.timeout(22000)
+      });
+      if (response.status !== 202) throw new Error();
+      form.replaceChildren(info);
+      info.textContent = 'Enquiry submitted for WhatsApp delivery. Please wait for fare and vehicle confirmation.';
+    } catch {
+      info.textContent = 'Submission unconfirmed. You can contact us directly via WhatsApp.';
+      busy = manual.disabled = false;
+      challenge = '';
+      window.turnstile.reset();
+    } finally {
+      form.inert = false;
+    }
+    return;
+  }
   const message = [
     'Namaste Vyomika Enterprises, please confirm availability and fare.',
     'From: ' + pickup, 'To: ' + destination,

@@ -1,0 +1,14 @@
+name = "vyomika-enquiries"
+main = "worker.mjs"
+compatibility_date = "2025-10-01"
+
+[vars]
+GRAPH_VERSION = "v23.0"
+TEMPLATE = "vyomika_trip_enquiry"
+LANGUAGE = "en_US"
+OWNER = "918168354145"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
