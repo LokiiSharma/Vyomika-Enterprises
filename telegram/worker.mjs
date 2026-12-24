@@ -237,7 +237,7 @@ async function update(env, event) {
   }
   if (user !== owner || String(cb.from.id) !== owner) return;
   await sql(
-    'UPDATE trips SET decision=? WHERE id=? AND decision IS NULL AND customer IS NOT NULL AND pickup>?',
+    'UPDATE trips SET decision=? WHERE id=? AND decision IS NULL AND customer IS NOT NULL AND pickup>? AND NOT EXISTS (SELECT 1 FROM trip_owner_approvals WHERE trip_id=trips.id)',
     type,
     id,
     Date.now(),
@@ -277,16 +277,51 @@ export async function ownerDashboardBookings(req, env) {
   const offset=Number(v), limit=100;
   try {
     const {results=[]} = await env.DB.prepare(
-      "SELECT substr(id,1,8) AS reference,details,pickup,created,decision,owner_notified FROM trips WHERE customer IS NOT NULL ORDER BY created DESC,id DESC LIMIT ? OFFSET ?"
+      "SELECT substr(t.id,1,8) AS reference,t.details,t.pickup,t.created,t.decision,t.owner_notified,a.amount_paise,a.approved_by,a.approved_at,a.notified_at FROM trips t LEFT JOIN trip_owner_approvals a ON a.trip_id=t.id WHERE t.customer IS NOT NULL ORDER BY t.created DESC,t.id DESC LIMIT ? OFFSET ?"
     ).bind(limit,offset).all();
     const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM trips WHERE customer IS NOT NULL").first();
     return dashboardReply(200,{ok:true,total:Number(count.total),offset,limit,rows:results});
   } catch { return dashboardReply(503,{ok:false}); }
 }
+// Dashboard approval is separate from payment/confirmation. Signed POST binds the actor and full body.
+async function ownerDashboardApprove(req, env) {
+  if (req.method !== 'POST') return dashboardReply(405,{ok:false});
+  const auth=req.headers.get('Authorization')?.match(/^VyomikaSig (\d{13})\.([a-f0-9]{128})$/);
+  if(!auth||req.headers.has('Origin')||Math.abs(Date.now()-Number(auth[1]))>60000)return dashboardReply(403,{ok:false});
+  try {
+    const raw=await req.text(); if(raw.length>2048)return dashboardReply(400,{ok:false});
+    const publicKey=await crypto.subtle.importKey('jwk',dashboardVerificationKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const sig=Uint8Array.from(auth[2].match(/../g),h=>parseInt(h,16));
+    const payload=new TextEncoder().encode('POST|/owner/booking-approve|'+raw+'|'+auth[1]);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,sig,payload))return dashboardReply(403,{ok:false});
+    const {reference,amountPaise,actor}=JSON.parse(raw);
+    if(!/^[a-f0-9]{8}$/.test(reference)||!Number.isSafeInteger(amountPaise)||amountPaise<1||amountPaise>100000000||typeof actor!=='string'||actor.length>254||!/^\S+@\S+\.\S+$/.test(actor)||/[\r\n]/.test(actor))return dashboardReply(400,{ok:false});
+    const now=Date.now();
+    const row=await env.DB.prepare(`INSERT INTO trip_owner_approvals(trip_id,amount_paise,approved_by,approved_at) SELECT id,?,?,? FROM trips WHERE substr(id,1,8)=? AND customer IS NOT NULL AND decision IS NULL AND pickup>? AND (SELECT COUNT(*) FROM trips WHERE substr(id,1,8)=?)=1 ON CONFLICT(trip_id) DO NOTHING RETURNING trip_id,amount_paise,approved_by,approved_at`).bind(amountPaise,actor,now,reference,now,reference).first();
+    if(!row)return dashboardReply(409,{ok:false,reason:'Booking no longer pending or reference not unique'});
+    let notified=false;
+    try{notified=await notifyDashboardApproval(env,row);}catch{}
+    return dashboardReply(200,{ok:true,reference,amountPaise,actor,approvedAt:now,notified});
+  }catch{return dashboardReply(503,{ok:false});}
+}
+async function notifyDashboardApproval(env,row){
+  if(!env.OWNER_ID)return false;
+  // claim before sending; stale claims may retry after 15 minutes, so a failed network response can duplicate a notification, never an approval.
+  const claim=await env.DB.prepare('UPDATE trip_owner_approvals SET notification_claim=? WHERE trip_id=? AND notified_at IS NULL AND (notification_claim IS NULL OR notification_claim<?) RETURNING trip_id').bind(Date.now(),row.trip_id,Date.now()-900000).first();
+  if(!claim)return false;
+  const money=p=>'₹'+(p/100).toFixed(2);
+  try{
+    await telegram(env,'sendMessage',{chat_id:env.OWNER_ID,protect_content:true,text:'Vyomika Travel · Owner approved (advance pending)\nOrder ID: '+row.trip_id.slice(0,8)+'\nApproved fare: '+money(row.amount_paise)+'\nAdvance (20%): '+money(Math.round(row.amount_paise/5))+'\nApproved by: '+row.approved_by+'\nApproved at: '+new Date(row.approved_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST\nNo payment confirmed.'});
+    await env.DB.prepare('UPDATE trip_owner_approvals SET notified_at=? WHERE trip_id=?').bind(Date.now(),row.trip_id).run();return true;
+  }catch{await env.DB.prepare('UPDATE trip_owner_approvals SET notification_claim=NULL WHERE trip_id=? AND notified_at IS NULL').bind(row.trip_id).run();return false;}
+}
+
 export default {
   async scheduled(event, env) {
     if (event.cron === '*/5 * * * *') {
       if (env.OWNER_ID) {
+        const pending=await env.DB.prepare('SELECT * FROM trip_owner_approvals WHERE notified_at IS NULL AND (notification_claim IS NULL OR notification_claim<?) ORDER BY approved_at LIMIT 10').bind(Date.now()-900000).all();
+        for(const approval of pending.results||[])await notifyDashboardApproval(env,approval).catch(()=>{});
         const { results } = await env.DB.prepare(
           "SELECT id,details FROM trips WHERE customer='web' AND owner_notified=0 AND decision IS NULL AND created<? AND pickup>? ORDER BY created LIMIT 10",
         )
@@ -306,6 +341,7 @@ export default {
   },
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
+    if (path === '/owner/booking-approve') return await ownerDashboardApprove(req,env);
     if (path === '/owner/booking-list') return await ownerDashboardBookings(req,env);
     if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || !/^[\w]{2,29}bot$/i.test(env.BOT_USERNAME || ''))
       return reply(503);
