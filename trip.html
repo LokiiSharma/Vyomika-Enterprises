@@ -1,146 +1,206 @@
 <!doctype html>
 <html lang="en-IN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Request a taxi quote | Vyomika Enterprises</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f6f6ef;color:#163b31;font:16px/1.55 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:32px 5% 56px}
-header{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.08em;font-size:13px}
-svg{background:#124d40;border-radius:14px;padding:8px}
-h1{font-size:clamp(34px,6vw,52px);line-height:1.2;margin:36px 0 8px}
-p{margin:8px 0 22px;color:#435b54}
-form,#receipt{background:white;border:1px solid #dae2d9;border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 12px 40px #163b310a}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-label{font-weight:650;font-size:14px;min-width:0}
-input,select,button{display:block;margin-top:6px;border:1px solid #adbbb3;background:white;border-radius:12px;padding:12px;width:100%;min-width:0;color:inherit;font:400 16px system-ui;min-height:50px}
-:focus-visible{outline:3px solid #bf7800;outline-offset:2px}
-button{cursor:pointer;background:#124d40;color:white;font-weight:700;border:0}
-button:disabled{opacity:.6;cursor:default}
-aside{margin:24px 0 18px;padding:14px;background:#eef5ec;border-radius:12px;font-size:14px}
-small{display:block;margin-top:14px;text-align:center}
-a{color:#124d40}
-@media(max-width:560px){.grid{grid-template-columns:1fr}main{padding-top:18px}h1{margin-top:24px}}
-</style>
-<main>
-<header><svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true">
-<path d="M6 6L16 26L26 6" fill="none" stroke="#dbefac" stroke-width="4" stroke-linecap="round"/>
-<circle cx="16" cy="8" r="3" fill="white"/></svg>VYOMIKA ENTERPRISES · TRAVEL</header>
-<h1 lang="hi">कहाँ जाना है?</h1>
-<p>Request a taxi online. Check your booking status here.</p>
-<form id="trip" autocomplete="off" method="post">
-<label>Mobile number (+91)<input type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="10-digit mobile number"></label>
-<div class="grid" style="margin-top:18px">
-<label>Pickup city or district<input name="pickup" required maxlength="80" placeholder="Hisar, Haryana"></label>
-<label>Destination<input name="destination" required maxlength="80" placeholder="Sikar, Rajasthan"></label>
-<label>Pickup date<input type="date" name="day" required></label>
-<label>Pickup time (IST)<input type="time" name="hour" required></label>
-<label>Trip type<select name="journey"><option>Round trip</option><option>One way</option></select></label>
-<label>Vehicle<select name="vehicle"><option>Ertiga CNG</option><option>Swift</option></select></label>
-</div>
-<aside lang="hi">बुकिंग के लिए अपना नंबर और यात्रा की जानकारी भेजें। जवाब इसी पेज पर मिलेगा। यहाँ भुगतान नहीं लिया जाता।</aside>
-<small>Your details will be saved and sent to the operator via Telegram for a callback. You don't need a Telegram account.</small>
-<button disabled>Send booking request</button>
-<small role="status" id="error"></small>
-</form>
-<section id="receipt" hidden>
-<p id="reference"></p>
-<h2 id="state" role="status">Checking status…</h2>
-<p id="explain"></p>
-<label>Private booking link<input id="link" readonly></label>
-<small lang="hi">लिंक सेव कर लें। इसे निजी रखें। पेज बंद होने पर इसी लिंक से जवाब देखें।</small>
-<button id="copy">Copy private link</button>
-<p><a href="trip.html">New booking request</a></p>
-</section>
-</main>
-<script>
-const api = 'https://vyomika-telegram.vyomika-enterprises.workers.dev';
-const by = id => document.getElementById(id);
-const form = by('trip');
-const fields = form.elements;
-const submit = form.querySelector('button');
-const indiaNow = () => new Date(Date.now()+19800000).toISOString().slice(0,16);
-const states = {
-  queued:['Request saved · सूचना भेज रहे हैं','We are notifying the operator. Please keep this link.'],
-  pending:['Pending · जवाब का इंतज़ार है','Your request reached the operator. This page updates automatically.'],
-  confirmed:['Booking confirmed · बुकिंग पक्की है','The operator accepted your trip. Please confirm pickup arrangements by phone.'],
-  declined:['Request declined · बुकिंग स्वीकार नहीं हुई','You can submit a new request for a different pickup time.'],
-  expired:['Request expired','The pickup time passed before confirmation.'],
-  missing:['Link unavailable','Check your saved link. This request may have expired.'],
-  offline:['Checking again shortly…','Unable to refresh. Keep your link and check again later.']
-};
-function showStatus(key) {
-  form.hidden = true;
-  by('receipt').hidden = false;
-  document.querySelector('h1').textContent = 'बुकिंग की स्थिति';
-  document.querySelector('h1 + p').hidden = true;
-  by('reference').textContent = 'Request ID · ' + key.slice(0,8);
-  by('link').value = location.href;
-  by('copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(by('link').value);
-      by('copy').textContent = 'Link copied';
-    } catch {
-      by('link').select();
-      by('copy').textContent = 'Select and copy the link above';
-    }
-  };
-  async function refresh() {
-    let state = 'offline';
-    try {
-      const res = await fetch(api+'/status',{method:'POST',headers:{Authorization:'Bearer '+key},
-        signal:AbortSignal.timeout(12000)});
-      if (res.status === 404) state = 'missing';
-      else if (res.ok) state = await res.text();
-    } catch {}
-    const [title,detail] = states[state] || states.offline;
-    by('state').textContent = title;
-    by('explain').textContent = detail;
-    if (['offline','queued','pending'].includes(state)) setTimeout(refresh,20000);
-  }
-  refresh();
-}
-window.addEventListener('hashchange',()=>location.reload());
-const saved = location.hash.match(/^#status=([a-f0-9]{32})$/);
-if (saved) showStatus(saved[1]);
-fields.day.min = indiaNow().slice(0,10);
-submit.disabled = false;
-let key;
-form.oninput = () => {
-  key = null;
-  for (const input of form.querySelectorAll('input')) input.setCustomValidity('');
-};
-form.onsubmit = async event => {
-  event.preventDefault();
-  if (submit.disabled) return;
-  const data = Object.fromEntries(new FormData(form));
-  data.pickup = data.pickup.trim();
-  data.destination = data.destination.trim();
-  if (!data.pickup) fields.pickup.setCustomValidity('Enter pickup city.');
-  if (!data.destination || data.pickup.toLowerCase() === data.destination.toLowerCase())
-    fields.destination.setCustomValidity('Enter a different destination.');
-  if (data.day+'T'+data.hour <= indiaNow()) fields.hour.setCustomValidity('Choose a future time in India.');
-  if (!form.reportValidity()) return;
-  key ||= crypto.randomUUID().replaceAll('-','');
-  submit.disabled = form.inert = true;
-  by('error').textContent = 'Submitting…';
-  try {
-    const res = await fetch(api+'/request',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...data,key}),signal:AbortSignal.timeout(20000)});
-    if (res.ok) {
-      history.replaceState(null,'','#status='+key);
-      showStatus(key);
-    } else {
-      by('error').textContent = res.status === 400 ? 'Check your cities, mobile number and pickup time.' :
-        res.status === 429 ? 'Please wait a minute before trying again.' : 'Request unconfirmed. Retry without changing your details.';
-    }
-  } catch {
-    by('error').textContent = 'Connection interrupted. Retry without changing your details.';
-  } finally {
-    submit.disabled = form.inert = false;
-  }
-};
-</script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Plan your trip · Vyomika Travel</title>
+    <link rel="stylesheet" href="trip.css?v=1" />
+    <script defer src="trip.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="trip.html"
+          ><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" fill="#10544b" rx="13" />
+            <path d="m8 12 12 20 12-20h-6l-6 11-6-11Z" fill="#f9f7ed" />
+            <circle cx="20" cy="11" r="4" fill="#ffbc50" /></svg
+          >Vyomika <span>Travel</span></a
+        >
+        <div>
+          <button id="historyBtn" class="quiet" hidden>My trips</button
+          ><button id="logout" class="quiet" hidden>Sign out</button>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section id="booking">
+        <div class="heading">
+          <span class="eyebrow">INTERCITY TAXI &nbsp; / &nbsp; INDIA</span>
+          <h1 id="title" tabindex="-1">कहाँ जाना है?</h1>
+          <p id="subtitle">Check your fare before sharing your mobile number.</p>
+        </div>
+        <div class="layout">
+          <article>
+            <ol id="steps">
+              <li>Trip</li>
+              <li>Contact</li>
+              <li>Review</li>
+            </ol>
+            <form id="plan" method="post">
+              <div class="toggle">
+                <label
+                  ><input type="radio" name="journey" value="Round trip" checked /><span
+                    >Round trip</span
+                  ></label
+                >
+                <label><input type="radio" name="journey" value="One way" /><span>One way</span></label>
+              </div>
+              <div class="route">
+                <label
+                  >Pickup<input
+                    name="pickup"
+                    list="cities"
+                    autocomplete="off"
+                    maxlength="80"
+                    required
+                    placeholder="City or district, e.g. Hisar"
+                /></label>
+                <button id="swap" type="button" aria-label="Swap pickup and destination">⇅</button>
+                <label
+                  >Drop<input
+                    name="destination"
+                    list="cities"
+                    autocomplete="off"
+                    maxlength="80"
+                    required
+                    placeholder="Where are you going?"
+                /></label>
+                <datalist id="cities"></datalist>
+              </div>
+              <div id="saved" hidden></div>
+              <div class="pair">
+                <label>Pickup date<input type="date" name="day" required /></label>
+                <label>Time (IST)<input type="time" name="hour" required /></label>
+              </div>
+              <label
+                >Choose a car<select name="vehicle">
+                  <option>Ertiga CNG</option>
+                  <option>Swift</option>
+                </select></label
+              >
+              <button class="primary" id="continue">Continue <span>→</span></button>
+            </form>
+            <form id="mobile" method="post" hidden>
+              <h2>Mobile number</h2>
+              <p id="mobileHelp"></p>
+              <label
+                >Indian mobile number
+                <div class="phone">
+                  <b>+91</b
+                  ><input
+                    name="phone"
+                    required
+                    type="tel"
+                    pattern="[6-9][0-9]{9}"
+                    inputmode="numeric"
+                    autocomplete="tel-national"
+                    maxlength="10"
+                    placeholder="10 digits"
+                  /></div
+              ></label>
+              <button class="primary" id="sendCode">Continue</button>
+              <button type="button" class="back quiet">← Back</button>
+            </form>
+            <form id="check" method="post" hidden>
+              <h2>Verify your mobile</h2>
+              <p id="sentTo"></p>
+              <label
+                >SMS code<input
+                  name="code"
+                  required
+                  autocomplete="one-time-code"
+                  inputmode="numeric"
+                  pattern="[0-9]{4,10}"
+                  maxlength="10"
+              /></label>
+              <button class="primary">Verify number</button>
+              <button class="quiet" type="button" id="resend">Resend code</button>
+              <button type="button" class="quiet" id="change">Change number</button>
+            </form>
+            <form id="review" method="post" hidden>
+              <h2>Trip details</h2>
+              <p id="summary"></p>
+              <button class="quiet" type="button" id="edit">Edit trip</button>
+              <label
+                >Full name<input name="fullName" autocomplete="name" maxlength="64" required
+              /></label>
+              <label
+                >Email (optional)<input name="email" type="email" maxlength="160" autocomplete="email"
+              /></label>
+              <p id="contact"></p>
+              <aside>
+                Your mobile and trip details will be sent to the operator via Telegram. Wait for
+                confirmation before paying any advance. No money is collected here.
+              </aside>
+              <button class="primary">Send booking request →</button>
+            </form>
+            <section id="history" hidden>
+              <h2>My trips</h2>
+              <div id="list"></div>
+              <button class="quiet back">← Back to trip</button>
+            </section>
+            <p id="error" role="alert"></p>
+          </article>
+          <section class="ticket" aria-label="Fare summary">
+            <svg class="view" viewBox="0 0 400 164" aria-hidden="true">
+              <rect width="400" height="164" fill="#e9efd9" />
+              <circle cx="301" cy="62" r="39" fill="#ffba55" />
+              <path
+                fill="#fffdf1"
+                d="M65 38a14 14 0 0 1 24-8q12-22 31 0 12-2 17 8zm147 11q5-12 16-7 12-19 26 0 9-2 14 7z"
+              />
+              <path fill="#9ac1a4" d="M0 56 76 84 163 44 260 95 364 60 400 77V164H0Z" />
+              <path fill="#529384" d="m0 93 59-26 100 36 64-28 76 20 101-36v105H0Z" />
+              <path fill="#206457" d="M0 78Q113 128 205 103T400 90V164H0Z" />
+              <path fill="#ffedbc" d="M227 101q112 7 38 25t-22 38H66q25-26 146-38t15-25" />
+              <g fill="#103e39">
+                <path
+                  d="M0 124 100 164H0ZM400 105 263 164H400ZM45 136l16-42h-8l13-32 13 32h-8l17 42zm291 3 14-38h-6l11-29 12 29h-6l15 38Z"
+                />
+              </g>
+              <g transform="translate(151 116)">
+                <path
+                  d="M0 24v-9l10-3 9-11h29l15 11 13 4 2 9H0Z"
+                  fill="#fcac36"
+                  stroke="#123e38"
+                  stroke-width="2"
+                />
+                <path d="M16 12 22 4h10v8zm20 0V4h10l11 8" fill="#174c46" />
+                <path d="M71 18h6" stroke="white" stroke-width="4" />
+                <g fill="#f4efd4" stroke="#123e38" stroke-width="4">
+                  <circle cx="15" cy="25" r="6" />
+                  <circle cx="62" cy="25" r="6" />
+                </g>
+              </g>
+            </svg>
+            <div class="cost" aria-live="polite">
+              <div class="row">
+                <h2>Estimated fare</h2>
+                <strong>₹14 / km</strong>
+              </div>
+              <p id="matched">Enter pickup and drop to check distance.</p>
+              <div class="row"><span id="distance">Round trip</span><b id="amount">—</b></div>
+              <div class="row advance"><span>20% advance</span><b id="advance">—</b></div>
+              <small>Toll and parking extra. Final fare is subject to route confirmation.</small>
+              <small
+                >Distance via <a href="https://www.geoapify.com/">Geoapify</a> ·
+                <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small
+              >
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="receipt" hidden>
+        <p id="reference"></p>
+        <h1 id="state" role="status">Checking status…</h1>
+        <p id="explain"></p>
+        <label>Private booking link<input id="link" readonly /></label>
+        <p lang="hi">लिंक सेव कर लें। इसे निजी रखें। पेज बंद होने पर इसी लिंक से जवाब देखें।</p>
+        <button class="primary" id="copy">Copy private link</button>
+        <p><a href="trip.html">New booking request</a></p>
+      </section>
+    </main>
+  </body>
 </html>

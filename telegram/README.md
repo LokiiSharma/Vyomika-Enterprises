@@ -30,3 +30,23 @@ The owner alone can decide. Status rows expire 30 days after pickup.
    Verify fare, advance and availability separately before accepting.
 5. Set the API base in trip.html to the deployed origin. Run node --test worker.test.mjs.
    Verify both web and legacy requests. Production uses https://www.vyomikaenterprises.in.
+
+## Customer sign-in
+
+After schema.sql, apply accounts.sql once to D1 before deploying this Worker.
+Existing requests retain their private status links. Only new verified requests
+are linked to accounts. Use the production Worker secret editor for
+TWILIO_ACCOUNT_SID (AC…), TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SID (VA…).
+Use a dedicated Verify service configured for India SMS and enable Fraud Guard.
+Check local sender registration and spending alerts. Never put keys in browser code.
+
+All three settings enable OTP automatically. Without them, guest enquiries remain
+available, with no access to saved details. After enabling, sign-in failures do not
+fall back to guest submissions. Test with a consenting number before advertising.
+SMS limits are 5 per phone, 12 per IP and 100 total per UTC day, plus a 60-second
+cooldown and 5 verification attempts per phone per 10-minute window. Sessions
+expire in 12 hours. The browser keeps the session in sessionStorage. Logout revokes it.
+Profiles persist across bookings. Recent locations and Book again use the latest
+30 verified requests within the trip retention window. Browser fare estimates are
+indicative only. Check route, payment and availability before accepting.
+Run node --test *.test.mjs from this directory for simulated provider tests.

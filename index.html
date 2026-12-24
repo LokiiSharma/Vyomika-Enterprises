@@ -59,9 +59,8 @@ function estimate(){
  if(p.length<2||d.length<2||p.toLowerCase()===d.toLowerCase()){routeFeedback.textContent='Enter two different locations.';return;}
  const key=JSON.stringify([p,d]);
  const show=r=>{if(r?.state!=='estimated'||!Number.isFinite(r.roundTripKm)){routeFeedback.textContent='Quote pending. Add city, district and state, or send a request for the owner to review.';return;}
-  const airport=/delhi airport|igi airport|indira gandhi international airport|दिल्ली एयरपोर्ट/i.test(p+' '+d),hisar=/hisar|hissar|हिसार/i.test(p+' '+d), rate=airport&&hisar?14:15;
-  const amount=r.roundTripKm*rate;
-  routeFeedback.textContent=r.roundTripKm.toLocaleString('en-IN')+' km round trip · '+(v==='ertiga'?cash(Math.round(amount*100))+' estimated base · '+cash(Math.round(Math.round(amount*100)/5))+' estimated advance':'Fare and advance to be confirmed');
+  const amount=Math.round(r.roundTripKm*1400);
+  routeFeedback.textContent=r.roundTripKm.toLocaleString('en-IN')+' km round trip · '+cash(amount)+' estimated base · '+cash(Math.round(amount/5))+' estimated advance';
   matched.textContent='Route matched: '+(r.matchedPickup||p)+' → '+(r.matchedDestination||d);
  };
  if(latest?.key===key){show(latest.result);return;}
