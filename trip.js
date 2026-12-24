@@ -233,9 +233,13 @@ function placeTicket(name) {
 }
 mobileLayout.addEventListener('change', () => placeTicket(activePage));
 let lastPair = '';
+function locationLabel(input) {
+  const value = input.value.trim();
+  return places.find((place) => place.split(',')[0].toLowerCase() === value.toLowerCase()) || value;
+}
 function estimate() {
-  const pickup = fields.pickup.value.trim(),
-    destination = fields.destination.value.trim();
+  const pickup = locationLabel(fields.pickup),
+    destination = locationLabel(fields.destination);
   const pair = JSON.stringify({ pickup, destination });
   if (pair === lastPair) return fare();
   lastPair = pair;
@@ -275,6 +279,8 @@ by('swap').onclick = () => {
   plan.dispatchEvent(new Event('input'));
 };
 function validTrip() {
+  fields.pickup.value = locationLabel(fields.pickup);
+  fields.destination.value = locationLabel(fields.destination);
   if (fields.pickup.value.trim().length < 2) fields.pickup.setCustomValidity('Enter pickup.');
   if (
     fields.destination.value.trim().length < 2 ||
