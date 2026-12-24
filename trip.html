@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Request a taxi quote | Vyomika Enterprises</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#163b31;font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:32px 5% 56px}
+header{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.08em;font-size:13px}
+svg{background:#124d40;border-radius:14px;padding:8px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.2;margin:36px 0 8px}
+p{margin:8px 0 22px;color:#435b54}
+form{background:white;border:1px solid #dae2d9;border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 12px 40px #163b310a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+label{font-weight:650;font-size:14px;min-width:0}
+input,select,button{display:block;margin-top:6px;border:1px solid #adbbb3;background:white;border-radius:12px;padding:12px;width:100%;min-width:0;color:inherit;font:400 16px system-ui;min-height:50px}
+:focus-visible{outline:3px solid #bf7800;outline-offset:2px}
+button{cursor:pointer;background:#124d40;color:white;font-weight:700;border:0}
+button:disabled{opacity:.6;cursor:default}
+aside{margin:24px 0 18px;padding:14px;background:#eef5ec;border-radius:12px;font-size:14px}
+small{display:block;margin-top:14px;text-align:center}
+a{color:#124d40}
+@media(max-width:560px){.grid{grid-template-columns:1fr}main{padding-top:18px}h1{margin-top:24px}}
+</style>
+<main>
+<header><svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true">
+<path d="M6 6L16 26L26 6" fill="none" stroke="#dbefac" stroke-width="4" stroke-linecap="round"/>
+<circle cx="16" cy="8" r="3" fill="white"/></svg>VYOMIKA ENTERPRISES · TRAVEL</header>
+<h1 lang="hi">कहाँ जाना है?</h1>
+<p>Request a taxi quote on WhatsApp. We'll confirm the fare and availability there.</p>
+<form id="trip" autocomplete="off">
+<div class="grid">
+<label>Pickup city or district<input name="pickup" required maxlength="80" placeholder="Hisar, Haryana"></label>
+<label>Destination<input name="destination" required maxlength="80" placeholder="Sikar, Rajasthan"></label>
+<label>Pickup date<input type="date" name="day" required></label>
+<label>Pickup time (IST)<input type="time" name="hour" required></label>
+<label>Trip type<select name="journey"><option>Round trip</option><option>One way</option></select></label>
+<label>Vehicle<select name="vehicle"><option>Ertiga CNG</option><option>Swift</option></select></label>
+</div>
+<aside lang="hi">WhatsApp में मैसेज देखकर भेजें। गाड़ी और किराये की पुष्टि के बाद ही बुकिंग आगे बढ़ेगी। यहाँ कोई भुगतान नहीं लिया जाता।</aside>
+<button disabled>Continue to WhatsApp →</button>
+<small id="info" role="status">Online enquiries are currently unavailable.</small>
+</form>
+</main>
+<script>
+const businessNumber = '918168354145';
+const form = document.querySelector('#trip');
+const fields = form.elements;
+function indiaNow() {
+  return new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
+}
+fields.day.min = indiaNow().slice(0,10);
+if (/^[1-9]\d{7,14}$/.test(businessNumber)) {
+  form.querySelector('button').disabled = false;
+  document.querySelector('#info').textContent = 'WhatsApp will open with your trip details. Tap Send to request a quote.';
+}
+form.addEventListener('input', () => {
+  for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
+});
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (form.querySelector('button').disabled) return;
+  const pickup = fields.pickup.value.trim();
+  const destination = fields.destination.value.trim();
+  if (!pickup) fields.pickup.setCustomValidity('Enter your pickup city.');
+  if (!destination || pickup.toLowerCase() === destination.toLowerCase())
+    fields.destination.setCustomValidity('Enter a different destination.');
+  const time = fields.day.value + 'T' + fields.hour.value;
+  if (time <= indiaNow()) fields.hour.setCustomValidity('Choose a future pickup time in India.');
+  if (!form.reportValidity()) return;
+  const message = [
+    'Namaste Vyomika Enterprises, please confirm availability and fare.',
+    'From: ' + pickup, 'To: ' + destination,
+    'Pickup: ' + time.replace('T',' ') + ' IST',
+    fields.journey.value + ' / ' + fields.vehicle.value
+  ].join('\n');
+  location.assign('https://wa.me/' + businessNumber + '?text=' + encodeURIComponent(message));
+});
+</script>
+</html>
