@@ -1,0 +1,15 @@
+name = "vyomika-telegram"
+main = "worker.mjs"
+compatibility_date = "2025-10-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "vyomika-trips"
+database_id = "REPLACE_WITH_D1_ID"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+[triggers]
+crons = ["0 * * * *"]

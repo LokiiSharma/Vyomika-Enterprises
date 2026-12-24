@@ -52,6 +52,8 @@ a{color:#124d40}
 </main>
 <script>
 // Public deployment settings. Keep private keys in Worker secrets.
+const telegramEndpoint = '';
+const useTelegram = telegramEndpoint.startsWith('https://');
 const enquiryEndpoint = '';
 const turnstileSiteKey = '';
 const businessNumber = '918168354145';
@@ -64,10 +66,10 @@ const manual = document.querySelector('#manual');
 const automatic = document.querySelector('#automatic');
 const send = document.querySelector('#send');
 const info = document.querySelector('#info');
-if (!enquiryEndpoint || !turnstileSiteKey) automatic.remove();
+if (!useTelegram && (!enquiryEndpoint || !turnstileSiteKey)) automatic.remove();
 let challenge = '';
 let busy = false;
-if (enquiryEndpoint.startsWith('https://') && turnstileSiteKey) {
+if (!useTelegram && enquiryEndpoint.startsWith('https://') && turnstileSiteKey) {
   const script = document.createElement('script');
   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   script.onload = () => {
@@ -89,14 +91,24 @@ if (/^[1-9]\d{7,14}$/.test(businessNumber)) {
   manual.disabled = false;
   document.querySelector('#info').textContent = 'WhatsApp will open with your trip details. Tap Send to request a quote.';
 }
+if (useTelegram) {
+  manual.remove();
+  automatic.hidden = automatic.disabled = send.disabled = false;
+  document.querySelector('.grid').before(automatic.querySelector('label'));
+  document.querySelector('h1 + p').textContent = 'Request a taxi and get booking updates on Telegram.';
+  document.querySelector('aside').textContent = 'Telegram में Start दबाएँ। बुकिंग की पुष्टि मालिक की मंज़ूरी के बाद होगी।';
+  automatic.querySelector('p').textContent = 'Your trip and phone number will be saved and shared with the operator via Telegram when you start the bot.';
+  send.textContent = 'Continue to Telegram →';
+  info.textContent = 'No payment is collected here.';
+}
 form.addEventListener('input', () => {
   for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
 });
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (busy || manual.disabled) return;
+  if (busy || (!useTelegram && manual.disabled)) return;
   const direct = event.submitter === manual;
-  if (!direct && (!challenge || send.disabled)) return;
+  if (!useTelegram && !direct && (!challenge || send.disabled)) return;
   const pickup = fields.pickup.value.trim();
   const destination = fields.destination.value.trim();
   if (!pickup) fields.pickup.setCustomValidity('Enter your pickup city.');
@@ -116,14 +128,29 @@ form.addEventListener('submit', async event => {
     form.inert = true;
     info.textContent = 'Submitting your enquiry…';
     try {
-      const response = await fetch(enquiryEndpoint, {
+      const response = await fetch(useTelegram ? telegramEndpoint : enquiryEndpoint, {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify(data), signal:AbortSignal.timeout(22000)
       });
+      if (useTelegram) {
+        const url = await response.text();
+        if (response.status !== 201 || !/^https:\/\/t\.me\/\w+bot\?start=trip_[a-f0-9]{32}$/i.test(url)) throw new Error();
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = 'Open Telegram and press Start';
+        info.textContent = 'One step left. Tap Start within 1 hour to send your request. Keep this link private.';
+        form.replaceChildren(link,info);
+        return;
+      }
       if (response.status !== 202) throw new Error();
       form.replaceChildren(info);
       info.textContent = 'Enquiry submitted for WhatsApp delivery. Please wait for fare and vehicle confirmation.';
     } catch {
+      if (useTelegram) {
+        info.textContent = 'Request not sent. Please check the details and try again later.';
+        busy = send.disabled = false;
+        return;
+      }
       info.textContent = 'Submission unconfirmed. You can contact us directly via WhatsApp.';
       busy = manual.disabled = false;
       challenge = '';
