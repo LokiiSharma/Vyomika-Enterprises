@@ -52,7 +52,7 @@ a{color:#124d40}
 </main>
 <script>
 // Public deployment settings. Keep private keys in Worker secrets.
-const telegramEndpoint = '';
+const telegramEndpoint = 'https://vyomika-telegram.vyomika-enterprises.workers.dev/trip';
 const useTelegram = telegramEndpoint.startsWith('https://');
 const enquiryEndpoint = '';
 const turnstileSiteKey = '';
@@ -138,7 +138,7 @@ form.addEventListener('submit', async event => {
         const link = document.createElement('a');
         link.href = url;
         link.textContent = 'Open Telegram and press Start';
-        info.textContent = 'One step left. Tap Start within 1 hour to send your request. Keep this link private.';
+        info.textContent = 'One step left. Tap Start within 1 hour and before pickup to send your request. Keep this link private.';
         form.replaceChildren(link,info);
         return;
       }
