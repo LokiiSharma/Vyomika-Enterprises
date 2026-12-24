@@ -253,6 +253,36 @@ async function update(env, event) {
   }).catch(() => {});
 }
 
+// Server-to-server, deliberately read-only. Never returns the full private receipt key.
+const dashboardHeaders = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const dashboardReply = (status, value) => new Response(JSON.stringify(value), {status,headers:dashboardHeaders});
+async function dashboardAuth(req, env) {
+  const secret = env.OWNER_DASHBOARD_READ_KEY;
+  const header = req.headers.get('Authorization');
+  if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret) ||
+      typeof header !== 'string' || !/^Bearer [a-f0-9]{64}$/.test(header) ||
+      req.headers.has('Origin')) return false;
+  const encode = value => new TextEncoder().encode(value);
+  const [a,b] = await Promise.all([secret,header.slice(7)].map(v=>crypto.subtle.digest('SHA-256', encode(v))));
+  const aa=new Uint8Array(a),bb=new Uint8Array(b);
+  let difference=0;
+  for(let i=0;i<aa.length;i++) difference|=aa[i]^bb[i];
+  return difference===0;
+}
+export async function ownerDashboardBookings(req, env) {
+  if (req.method !== 'GET') return dashboardReply(405,{ok:false});
+  if (!(await dashboardAuth(req,env))) return dashboardReply(403,{ok:false});
+  const v=new URL(req.url).searchParams.get('offset')??'0';
+  if (!/^\d{1,7}$/.test(v)) return dashboardReply(400,{ok:false});
+  const offset=Number(v), limit=100;
+  try {
+    const {results=[]} = await env.DB.prepare(
+      "SELECT substr(id,1,8) AS reference,details,pickup,created,decision,owner_notified FROM trips WHERE customer IS NOT NULL ORDER BY created DESC,id DESC LIMIT ? OFFSET ?"
+    ).bind(limit,offset).all();
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM trips WHERE customer IS NOT NULL").first();
+    return dashboardReply(200,{ok:true,total:Number(count.total),offset,limit,rows:results});
+  } catch { return dashboardReply(503,{ok:false}); }
+}
 export default {
   async scheduled(event, env) {
     if (event.cron === '*/5 * * * *') {
@@ -276,6 +306,7 @@ export default {
   },
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
+    if (path === '/owner/booking-list') return await ownerDashboardBookings(req,env);
     if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || !/^[\w]{2,29}bot$/i.test(env.BOT_USERNAME || ''))
       return reply(503);
     try {
