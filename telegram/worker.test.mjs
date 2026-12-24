@@ -59,3 +59,35 @@ for (const decision of ['confirmed','declined']) test(decision,async t=>{
   assert.ok(messages.at(-1).text.includes(decision));
   db.close();
 });
+
+test('setup verifies bot and keeps an existing webhook intact',async t=>{
+  const calls=[];
+  const env={BOT_TOKEN:'test', WEBHOOK_SECRET:'test'};
+  let username='WrongBot',url='';
+  t.mock.method(globalThis,'fetch',async (endpoint,opts)=>{
+    const method=endpoint.split('/').pop();
+    calls.push(method);
+    if(method==='setWebhook') {
+      const data=JSON.parse(opts.body);
+      assert.equal(data.secret_token,env.WEBHOOK_SECRET);
+      assert.equal(data.url,'https://vyomika-telegram.vyomika-enterprises.workers.dev/telegram');
+      url=data.url;
+    }
+    return Response.json({ok:true,result:method==='getMe'?{username,is_bot:true}:{url}});
+  });
+  const run=()=>worker.scheduled({cron:'*/5 * * * *'},env);
+  await run();
+  assert.deepEqual(calls,['getMe']);
+  username='VyomikaTravelBookingBot';
+  url='https://example.org/other';
+  await run();
+  assert.ok(!calls.includes('setWebhook'));
+  url='';
+  await run();
+  await run();
+  assert.equal(calls.filter(x=>x==='setWebhook').length,1);
+  env.OWNER_ID='11';
+  calls.length=0;
+  await run();
+  assert.equal(calls.length,0);
+});

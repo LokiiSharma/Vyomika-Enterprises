@@ -39,7 +39,24 @@ async function telegram(env, method, body) {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
     signal:AbortSignal.timeout(8000)
   });
-  if (!res.ok || !(await res.json()).ok) throw new Error('Telegram request failed');
+  if (!res.ok) throw new Error('Telegram request failed');
+  const response = await res.json();
+  if (!response.ok) throw new Error('Telegram request failed');
+  return response.result;
+}
+
+// Bootstrap only the dedicated production bot. Never replace another service's webhook.
+async function connectBot(env) {
+  if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET || env.OWNER_ID) return;
+  const url = 'https://vyomika-telegram.vyomika-enterprises.workers.dev/telegram';
+  const bot = await telegram(env, 'getMe', {});
+  if (!bot.is_bot || bot.username?.toLowerCase() !== 'vyomikatravelbookingbot') return;
+  const hook = await telegram(env, 'getWebhookInfo', {});
+  if (hook.url !== '') return;
+  await telegram(env, 'setWebhook', {
+    url, secret_token:env.WEBHOOK_SECRET,
+    allowed_updates:['message','callback_query'], max_connections:1
+  });
 }
 
 async function update(env, event) {
@@ -59,6 +76,7 @@ async function update(env, event) {
       [{text:'Request a trip',url:site + '/trip.html'}]);
   }
   if (msg?.text === '/id') return send(user,'Your Telegram ID: ' + user);
+  if (!owner) return;
   const start = msg?.text?.match(/^\/start (trip|status)_([a-f0-9]{32})$/);
   const action = cb?.data?.match(/^(confirmed|declined):([a-f0-9]{32})$/);
   if (!start && !action) return;
@@ -98,6 +116,10 @@ async function update(env, event) {
 
 export default {
   async scheduled(event,env) {
+    if (event.cron === '*/5 * * * *') {
+      await connectBot(env);
+      return;
+    }
     await env.DB.prepare('DELETE FROM trips WHERE (customer IS NULL AND created<?) OR pickup<?')
       .bind(Date.now()-linkLifetime,Date.now()-30*86400000).run();
   },

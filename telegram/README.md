@@ -12,9 +12,13 @@ Status links work only for the linked chat. Contact numbers are self-reported.
    For a new deployment, put the returned database UUID in wrangler.toml in place of the existing deployment ID.
    Run `npx wrangler@4 d1 execute vyomika-trips --remote --file schema.sql`
    then `npx wrangler@4 deploy`.
-3. Use `npx wrangler@4 secret put BOT_TOKEN`, then repeat with WEBHOOK_SECRET (generate 64 random hex characters in a password manager).
-   Run `python3 webhook.py` in a private terminal using the same secrets.
-   Never paste credentials into chat, Git or the website.
+3. Keep the existing WEBHOOK_SECRET. For a fresh installation only, generate a
+   random 64-character hex secret and store it under WEBHOOK_SECRET.
+   Add BOT_TOKEN as an encrypted Worker secret in Cloudflare and deploy.
+   Every five minutes until OWNER_ID is set, the production Worker verifies
+   @VyomikaTravelBookingBot and registers its own production URL only when
+   no webhook exists. Do not use production credentials on test deployments.
+   For a preexisting hook, inspect it before changing anything.
 4. Send /id to your bot from the owner's personal Telegram account.
    Set its numeric reply using `npx wrangler@4 secret put OWNER_ID`.
    Only this private account can decide requests. Accept confirms immediately.
