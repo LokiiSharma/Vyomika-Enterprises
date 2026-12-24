@@ -9,7 +9,7 @@ Status links work only for the linked chat. Contact numbers are self-reported.
 1. Create a dedicated bot via @BotFather with /newbot. Keep its token private.
 2. Sign in to Cloudflare. From this directory with Node 22.13+ and Python 3 run
    `npx wrangler@4 login` and `npx wrangler@4 d1 create vyomika-trips`.
-   Put the returned database UUID in wrangler.toml in place of REPLACE_WITH_D1_ID.
+   For a new deployment, put the returned database UUID in wrangler.toml in place of the existing deployment ID.
    Run `npx wrangler@4 d1 execute vyomika-trips --remote --file schema.sql`
    then `npx wrangler@4 deploy`.
 3. Use `npx wrangler@4 secret put BOT_TOKEN`, then repeat with WEBHOOK_SECRET (generate 64 random hex characters in a password manager).

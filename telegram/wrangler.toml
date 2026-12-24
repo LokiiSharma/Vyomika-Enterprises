@@ -8,7 +8,7 @@ BOT_USERNAME = "VyomikaTravelBookingBot"
 [[d1_databases]]
 binding = "DB"
 database_name = "vyomika-trips"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "71382c7a-3dec-4f0f-9bf6-bfb4e95a7d8b"
 
 [[ratelimits]]
 name = "LIMIT"
